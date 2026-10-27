@@ -1,0 +1,21 @@
+services:
+  needledrop:
+    image: roymond/capybara:latest
+    env_file:
+      - .env
+    ports:
+      - "8475:8475"
+    networks:
+      - container-dmz
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=container-dmz"
+      - "traefik.http.routers.expenses.rule=Host(`expenses.roymond.net`)"
+      - "traefik.http.routers.expenses.entrypoints=websecure"
+      - "traefik.http.routers.expenses.tls.certresolver=production"
+      - "traefik.http.services.expenses.loadbalancer.server.port=8475"
+    restart: always
+
+networks:
+  container-dmz:
+    external: true
