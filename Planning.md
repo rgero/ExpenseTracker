@@ -52,6 +52,7 @@ We currently use a Google Sheet to do this, and while it works, the length of th
 ## Technology Stack
 	- The website itself should be written in React, utilizing MaterialUI.
 	- The backend is Supabase. When the user connects to the website, the expenses should be fetched from Supabase. When CRUD operations are performed on the expenses, they should be reflected in Supabase.
+	- The project should use React-Query
 
 ## Workflow
 	- The user should authenticate to Supabase using their google accounts.
