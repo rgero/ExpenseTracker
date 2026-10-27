@@ -1,0 +1,52 @@
+import { getSupabaseClient } from './supabase.ts'
+import type { Profile } from './types.ts'
+
+export interface ProfileInput {
+  display_name: string
+  default_currency: string
+}
+
+export async function getMyProfile(): Promise<Profile> {
+  const client = getSupabaseClient()
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError) throw userError
+  if (!userData.user) throw new Error('Sign in to load your profile.')
+
+  const { data, error } = await client
+    .from('profiles')
+    .select('id, display_name, default_currency, email, created_at, updated_at')
+    .eq('id', userData.user.id)
+    .single()
+  if (error) throw error
+  return data as Profile
+}
+
+export async function updateMyProfile(input: ProfileInput): Promise<Profile> {
+  const client = getSupabaseClient()
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError) throw userError
+  if (!userData.user) throw new Error('Sign in to update your profile.')
+
+  const displayName = input.display_name.trim()
+  const currency = input.default_currency.trim().toUpperCase()
+  if (!displayName || displayName.length > 120) {
+    throw new Error('Display name must be between 1 and 120 characters.')
+  }
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    throw new Error('Default currency must be a three-letter currency code.')
+  }
+  try {
+    new Intl.NumberFormat(undefined, { style: 'currency', currency })
+  } catch {
+    throw new Error('Enter a supported ISO currency code, such as USD or CAD.')
+  }
+
+  const { data, error } = await client
+    .from('profiles')
+    .update({ display_name: displayName, default_currency: currency })
+    .eq('id', userData.user.id)
+    .select('id, display_name, default_currency, email, created_at, updated_at')
+    .single()
+  if (error) throw error
+  return data as Profile
+}
