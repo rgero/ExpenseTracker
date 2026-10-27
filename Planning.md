@@ -46,4 +46,6 @@ We currently use a Google Sheet to do this, and while it works, the length of th
 	- Will need to verify at time of input that the percentage is 100%
 - Tags - array of strings
 	- This would be nice to have.
+- One Time / Reoccurring
+	- If reoccurring, when is it reoccurring (weekly, monthly, yearly)
 
