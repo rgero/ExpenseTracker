@@ -8,6 +8,7 @@ We currently use a Google Sheet to do this, and while it works, the length of th
 ## Brainstorming Requirements
 - [ ] CRUD Operations on Expenses.
 	- [ ] The user should be able to define an expense, as well as the split percentage based on the members of their household.
+ 	- [ ] The Expense Data Structure should mark if it is a one time expense or a reoccurring one.
 - [ ] CRUD Operations on the Household
 	- [ ] Users should be able to create a household? First one to create it is an admin?
 	- [ ] Each Household should have a list of members
