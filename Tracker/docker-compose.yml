@@ -1,5 +1,5 @@
 services:
-  needledrop:
+  expense-tracker:
     image: roymond/capybara:latest
     env_file:
       - .env
