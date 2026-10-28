@@ -12,6 +12,7 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  MenuItem,
   Paper,
   Table,
   TableBody,
@@ -19,6 +20,7 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Typography,
   useMediaQuery,
   useTheme,
@@ -149,6 +151,10 @@ export function Dashboard() {
   const [editingExpense, setEditingExpense] = useState<Expense>()
   const [expenseToDelete, setExpenseToDelete] = useState<Expense>()
   const [createdJoinCode, setCreatedJoinCode] = useState('')
+  const [search, setSearch] = useState('')
+  const [payerFilter, setPayerFilter] = useState('')
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
 
   if (householdQuery.isLoading) {
     return (
@@ -204,6 +210,22 @@ export function Dashboard() {
     amount: balance.owed - balance.owes,
   }))
   const members = membersQuery.data ?? []
+  const query = search.trim().toLowerCase()
+  const filtersActive = Boolean(query || payerFilter || dateFrom || dateTo)
+  const filteredExpenses = expenses.filter((expense) => {
+    if (payerFilter && expense.paid_by !== payerFilter) return false
+    if (dateFrom && expense.expense_date < dateFrom) return false
+    if (dateTo && expense.expense_date > dateTo) return false
+    if (!query) return true
+    return `${expense.name} ${expense.description ?? ''}`.toLowerCase().includes(query)
+  })
+  const visibleExpenses = filtersActive ? filteredExpenses : filteredExpenses.slice(0, 10)
+  const clearFilters = () => {
+    setSearch('')
+    setPayerFilter('')
+    setDateFrom('')
+    setDateTo('')
+  }
   const editExpense = (expense: Expense) => {
     setEditingExpense(expense)
     setDialogOpen(true)
@@ -252,18 +274,63 @@ export function Dashboard() {
         </Box>
 
         <Paper variant="outlined" sx={{ borderRadius: 2, p: { xs: 2, sm: 3 } }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>Recent expenses</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
+            {filtersActive ? 'Matching expenses' : 'Recent expenses'}
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+            <TextField
+              size="small"
+              label="Search expenses"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              sx={{ flex: '1 1 220px' }}
+            />
+            <TextField
+              select
+              size="small"
+              label="Paid by"
+              value={payerFilter}
+              onChange={(event) => setPayerFilter(event.target.value)}
+              sx={{ flex: '1 1 160px' }}
+            >
+              <MenuItem value="">Anyone</MenuItem>
+              {members.map((member) => (
+                <MenuItem key={member.user_id} value={member.user_id}>{member.profile.display_name}</MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              type="date"
+              label="From"
+              value={dateFrom}
+              onChange={(event) => setDateFrom(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ flex: '1 1 150px' }}
+            />
+            <TextField
+              size="small"
+              type="date"
+              label="To"
+              value={dateTo}
+              onChange={(event) => setDateTo(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true } }}
+              sx={{ flex: '1 1 150px' }}
+            />
+            {filtersActive && <Button onClick={clearFilters}>Clear</Button>}
+          </Box>
           {expensesQuery.isLoading ? (
             <CircularProgress size={24} />
           ) : expensesQuery.error ? (
             <Alert severity="error">{expensesQuery.error.message}</Alert>
-          ) : expenses.length === 0 ? (
+          ) : visibleExpenses.length === 0 ? (
             <Box sx={{ minHeight: 140, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-              <Typography color="text.secondary">No expenses yet</Typography>
+              <Typography color="text.secondary">
+                {filtersActive ? 'No expenses match your filters' : 'No expenses yet'}
+              </Typography>
             </Box>
           ) : isMobile ? (
             <Box component="ul" aria-label="Recent household expenses" sx={{ listStyle: 'none', p: 0, m: 0 }}>
-              {expenses.slice(0, 10).map((expense) => (
+              {visibleExpenses.map((expense) => (
                 <Box
                   component="li"
                   key={expense.id}
@@ -318,7 +385,7 @@ export function Dashboard() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {expenses.slice(0, 10).map((expense) => (
+                  {visibleExpenses.map((expense) => (
                     <TableRow key={expense.id} hover>
                       <TableCell>
                         <Typography sx={{ fontWeight: 600 }}>{expense.name}</Typography>
