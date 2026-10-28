@@ -33,9 +33,21 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [isConfigured])
 
   async function signInWithDiscord() {
+    const configuredRedirect = import.meta.env.VITE_AUTH_REDIRECT_URL?.trim()
+    let redirectTo = window.location.href
+    if (configuredRedirect) {
+      const redirectUrl = new URL(configuredRedirect)
+      if (redirectUrl.protocol !== 'http:' && redirectUrl.protocol !== 'https:') {
+        throw new Error('VITE_AUTH_REDIRECT_URL must be an absolute HTTP or HTTPS URL.')
+      }
+      const joinCode = new URL(window.location.href).searchParams.get('join')
+      if (joinCode) redirectUrl.searchParams.set('join', joinCode)
+      redirectTo = redirectUrl.href
+    }
+
     const { error } = await getSupabaseClient().auth.signInWithOAuth({
       provider: 'discord',
-      options: { redirectTo: window.location.href },
+      options: { redirectTo },
     })
     if (error) throw error
   }
