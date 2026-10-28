@@ -21,6 +21,7 @@ A React, TypeScript, Material UI, Supabase, and TanStack Query application for m
 4. Create a Discord application in the Discord Developer Portal. Under OAuth2, add Supabase's callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`) as a redirect URI. Copy the Discord client ID and client secret into Supabase's Discord provider settings, then enable the provider.
 5. Set the Supabase Site URL to `http://localhost:5173` and add `http://localhost:5173/**` to the allowed redirect URLs so invite query parameters survive Discord sign-in. Add the deployed app URL with `/**` before production use.
 6. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` using the project URL and publishable/anon key from Supabase.
+7. Optionally set `VITE_AUTH_REDIRECT_URL=http://127.0.0.1:5173/` in your local `.env` or `.env.local` to override the return URL after Discord sign-in. Leave it blank to return to the current page. Household `join` invite parameters are preserved. In Supabase **Authentication > URL Configuration > Redirect URLs**, allow `http://127.0.0.1:5173/**` (or `http://localhost:5173/**` if that is the host you use). The hosts are not interchangeable. Supabase falls back to its Site URL when a requested redirect is not allowed, which can send local sign-ins to production. Restart Vite after changing environment values, and leave this override unset in production builds.
 
 The app only uses the publishable/anon key in the browser. Never put a Supabase service-role key in a `VITE_` variable. Database reads are constrained by row-level security, and writes use authenticated database functions.
 
@@ -47,6 +48,8 @@ npm run lint
 - Users can edit their display name and default currency in Profile settings. The default currency only prefills new expenses; existing expenses keep their saved currencies.
 - Profile settings also includes a Dark mode switch. Save settings to apply the mode throughout the app and store it on your Supabase profile for future sessions and other devices. Existing and new profiles default to light mode; before a profile loads and while signed out, the app follows the device color scheme.
 - Each expense stores integer minor units and its own three-letter currency code. Balances are shown separately by currency; no currency conversion is performed.
+- Recent expenses use stacked cards on phones (below 600px) and a table on larger screens. Both layouts show the same details and edit/delete controls.
+- Deleting an expense requires confirmation in an app dialog. Failed deletions keep the dialog open with an error so you can retry or cancel.
 - Splits may be equal or explicit percentages totaling 100%. The database allocates any minor-unit remainder deterministically.
 - Join codes are random, stored as hashes, expire after 30 days, and are shown only when created or regenerated.
 - QR codes contain a public join URL with the invite token. Anyone holding that link can join while it remains valid; regenerating the invite invalidates the previous link. Treat invite links like passwords and share them only with intended household members.

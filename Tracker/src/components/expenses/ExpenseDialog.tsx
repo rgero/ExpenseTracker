@@ -175,10 +175,16 @@ export function ExpenseDialog({
   }
 
   return (
-    <Dialog open={open} onClose={isPending ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog
+      open={open}
+      onClose={isPending ? undefined : onClose}
+      fullWidth
+      maxWidth="sm"
+      sx={{ '& .MuiDialog-paper': { m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' } } }}
+    >
       <Box component="form" onSubmit={handleSubmit}>
         <DialogTitle>{expense ? 'Edit expense' : 'New expense'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
+        <DialogContent sx={{ display: 'grid', gap: 2, px: { xs: 2, sm: 3 }, pt: '12px !important' }}>
           <TextField
             label="Expense name"
             value={name}
@@ -211,27 +217,31 @@ export function ExpenseDialog({
             minRows={2}
             slotProps={{ htmlInput: { maxLength: 2000 } }}
           />
-          <TextField
-            label="Date"
-            type="date"
-            value={expenseDate}
-            onChange={(event) => setExpenseDate(event.target.value)}
-            required
-            slotProps={{ inputLabel: { shrink: true } }}
-          />
-          <TextField
-            select
-            label="Paid by"
-            value={paidBy}
-            onChange={(event) => setPaidBy(event.target.value)}
-            required
-          >
-            {members.map((member) => (
-              <MenuItem key={member.user_id} value={member.user_id}>
-                {member.profile.display_name}
-              </MenuItem>
-            ))}
-          </TextField>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: { xs: 1, sm: 2 } }}>
+            <TextField
+              label="Date"
+              type="date"
+              value={expenseDate}
+              onChange={(event) => setExpenseDate(event.target.value)}
+              required
+              sx={{ minWidth: 0, '& input': { minWidth: 0, px: { xs: 1, sm: 1.75 }, fontSize: { xs: '0.875rem', sm: '1rem' } } }}
+              slotProps={{ inputLabel: { shrink: true } }}
+            />
+            <TextField
+              select
+              label="Paid by"
+              value={paidBy}
+              onChange={(event) => setPaidBy(event.target.value)}
+              required
+              sx={{ minWidth: 0 }}
+            >
+              {members.map((member) => (
+                <MenuItem key={member.user_id} value={member.user_id}>
+                  {member.profile.display_name}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
             <Button
               type="button"

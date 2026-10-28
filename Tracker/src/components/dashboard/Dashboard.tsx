@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
+  DialogContentText,
   DialogTitle,
   IconButton,
   Paper,
@@ -19,6 +20,8 @@ import {
   TableHead,
   TableRow,
   Typography,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthStore.ts'
@@ -94,7 +97,46 @@ function BalanceCard({
   )
 }
 
+function ExpenseActions({
+  expense,
+  deleting,
+  onEdit,
+  onDelete,
+}: {
+  expense: Expense
+  deleting: boolean
+  onEdit: (expense: Expense) => void
+  onDelete: (expense: Expense) => void
+}) {
+  return (
+    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+      <IconButton
+        size="small"
+        sx={{ minWidth: { xs: 44, sm: 0 }, minHeight: { xs: 44, sm: 0 } }}
+        title="Edit expense"
+        aria-label={`Edit ${expense.name}`}
+        onClick={() => onEdit(expense)}
+      >
+        <EditOutlinedIcon fontSize="small" />
+      </IconButton>
+      <IconButton
+        size="small"
+        sx={{ minWidth: { xs: 44, sm: 0 }, minHeight: { xs: 44, sm: 0 } }}
+        color="error"
+        title="Delete expense"
+        aria-label={`Delete ${expense.name}`}
+        disabled={deleting}
+        onClick={() => onDelete(expense)}
+      >
+        <DeleteOutlineOutlinedIcon fontSize="small" />
+      </IconButton>
+    </Box>
+  )
+}
+
 export function Dashboard() {
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const { user } = useAuth()
   const profileQuery = useMyProfile()
   const householdQuery = useMyHousehold()
@@ -105,6 +147,7 @@ export function Dashboard() {
   const deleteExpenseMutation = useDeleteExpense(householdId ?? '')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingExpense, setEditingExpense] = useState<Expense>()
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense>()
   const [createdJoinCode, setCreatedJoinCode] = useState('')
 
   if (householdQuery.isLoading) {
@@ -161,6 +204,19 @@ export function Dashboard() {
     amount: balance.owed - balance.owes,
   }))
   const members = membersQuery.data ?? []
+  const editExpense = (expense: Expense) => {
+    setEditingExpense(expense)
+    setDialogOpen(true)
+  }
+  const requestDeleteExpense = (expense: Expense) => {
+    deleteExpenseMutation.reset()
+    setExpenseToDelete(expense)
+  }
+  const closeDeleteDialog = () => {
+    if (deleteExpenseMutation.isPending) return
+    setExpenseToDelete(undefined)
+    deleteExpenseMutation.reset()
+  }
 
   return (
     <Box component="main" sx={{ minHeight: '100vh', px: { xs: 2, md: 5 }, py: 4 }}>
@@ -205,6 +261,50 @@ export function Dashboard() {
             <Box sx={{ minHeight: 140, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
               <Typography color="text.secondary">No expenses yet</Typography>
             </Box>
+          ) : isMobile ? (
+            <Box component="ul" aria-label="Recent household expenses" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+              {expenses.slice(0, 10).map((expense) => (
+                <Box
+                  component="li"
+                  key={expense.id}
+                  sx={{
+                    py: 2,
+                    overflowWrap: 'anywhere',
+                    '&:not(:last-child)': { borderBottom: 1, borderColor: 'divider' },
+                    '&:first-of-type': { pt: 0 },
+                    '&:last-child': { pb: 0 },
+                  }}
+                >
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, auto)', gap: 2 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 600 }}>{expense.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {expense.expense_splits.length} participant{expense.expense_splits.length === 1 ? '' : 's'}
+                      </Typography>
+                    </Box>
+                    <Typography sx={{ fontWeight: 700, textAlign: 'right' }}>
+                      {formatMinor(expense.amount_minor, expense.currency)}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 1, mt: 1 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        {new Date(`${expense.expense_date}T00:00:00`).toLocaleDateString()}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Paid by {members.find((member) => member.user_id === expense.paid_by)?.profile.display_name ?? 'Member'}
+                      </Typography>
+                    </Box>
+                    <ExpenseActions
+                      expense={expense}
+                      deleting={deleteExpenseMutation.isPending}
+                      onEdit={editExpense}
+                      onDelete={requestDeleteExpense}
+                    />
+                  </Box>
+                </Box>
+              ))}
+            </Box>
           ) : (
             <TableContainer sx={{ overflowX: 'auto' }}>
               <Table size="small" aria-label="Recent household expenses">
@@ -232,31 +332,12 @@ export function Dashboard() {
                       </TableCell>
                       <TableCell align="right">{formatMinor(expense.amount_minor, expense.currency)}</TableCell>
                       <TableCell align="right">
-                        <IconButton
-                          size="small"
-                          title="Edit expense"
-                          aria-label={`Edit ${expense.name}`}
-                          onClick={() => {
-                            setEditingExpense(expense)
-                            setDialogOpen(true)
-                          }}
-                        >
-                          <EditOutlinedIcon fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          color="error"
-                          title="Delete expense"
-                          aria-label={`Delete ${expense.name}`}
-                          disabled={deleteExpenseMutation.isPending}
-                          onClick={() => {
-                            if (window.confirm(`Delete "${expense.name}"?`)) {
-                              deleteExpenseMutation.mutate(expense.id)
-                            }
-                          }}
-                        >
-                          <DeleteOutlineOutlinedIcon fontSize="small" />
-                        </IconButton>
+                        <ExpenseActions
+                          expense={expense}
+                          deleting={deleteExpenseMutation.isPending}
+                          onEdit={editExpense}
+                          onDelete={requestDeleteExpense}
+                        />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -264,9 +345,45 @@ export function Dashboard() {
               </Table>
             </TableContainer>
           )}
-          {deleteExpenseMutation.error && <Alert severity="error" sx={{ mt: 2 }}>{deleteExpenseMutation.error.message}</Alert>}
         </Paper>
       </Box>
+
+      <Dialog
+        open={Boolean(expenseToDelete)}
+        onClose={closeDeleteDialog}
+        fullWidth
+        maxWidth="xs"
+        aria-labelledby="delete-expense-title"
+        aria-describedby="delete-expense-description"
+      >
+        <DialogTitle id="delete-expense-title">Delete expense?</DialogTitle>
+        <DialogContent>
+          <DialogContentText id="delete-expense-description" sx={{ overflowWrap: 'anywhere' }}>
+            Delete "{expenseToDelete?.name}"? This will remove the expense and its splits for everyone in your household. This cannot be undone.
+          </DialogContentText>
+          {deleteExpenseMutation.error && (
+            <Alert severity="error" sx={{ mt: 2 }}>{deleteExpenseMutation.error.message}</Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button autoFocus disabled={deleteExpenseMutation.isPending} onClick={closeDeleteDialog}>
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={deleteExpenseMutation.isPending}
+            onClick={() => {
+              if (!expenseToDelete || deleteExpenseMutation.isPending) return
+              deleteExpenseMutation.mutate(expenseToDelete.id, {
+                onSuccess: () => setExpenseToDelete(undefined),
+              })
+            }}
+          >
+            {deleteExpenseMutation.isPending ? 'Deleting...' : 'Delete expense'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {dialogOpen && householdId && (
         <ExpenseDialog
