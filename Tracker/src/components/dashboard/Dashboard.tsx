@@ -1,5 +1,3 @@
-import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
-import {Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Paper, Typography} from '@mui/material'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../../context/AuthStore.ts'
 import { AppHeader } from '../app/AppHeader.tsx'
@@ -14,16 +12,22 @@ import { HouseholdSetup } from '../households/HouseholdSetup.tsx'
 import { HouseholdInvite } from '../households/HouseholdInvite.tsx'
 import {useHouseholdMembers, useMyHousehold} from '../households/hooks/useHousehold.ts'
 import type { Expense } from '../../services/types.ts'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { Card } from '../ui/Card.tsx'
+import { AddIcon } from '../ui/Icons.tsx'
+import { Modal } from '../ui/Modal.tsx'
+import { Spinner } from '../ui/Spinner.tsx'
 import { BalanceCards } from './BalanceCards.tsx'
 
 function PageShell({ children }: { children?: ReactNode }) {
   return (
-    <Box component="main" sx={{ px: { xs: 2, md: 5 }, py: 4 }}>
-      <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+    <main className="px-4 py-8 md:px-10">
+      <div className="mx-auto max-w-[1120px]">
         <AppHeader page="dashboard" />
         {children}
-      </Box>
-    </Box>
+      </div>
+    </main>
   )
 }
 
@@ -44,7 +48,7 @@ export function Dashboard() {
   if (householdQuery.isLoading) {
     return (
       <PageShell>
-        <CircularProgress aria-label="Loading household" sx={{ display: 'block', mx: 'auto', mt: 12 }} />
+        <Spinner label="Loading household" className="mx-auto mt-24" />
       </PageShell>
     )
   }
@@ -62,15 +66,14 @@ export function Dashboard() {
       <>
         <PageShell />
         <HouseholdSetup onCreated={setCreatedJoinCode} />
-        <Dialog open={Boolean(createdJoinCode)} onClose={() => setCreatedJoinCode('')}>
-          <DialogTitle>Household created</DialogTitle>
-          <DialogContent>
-            <HouseholdInvite joinCode={createdJoinCode} />
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setCreatedJoinCode('')}>Done</Button>
-          </DialogActions>
-        </Dialog>
+        <Modal
+          open={Boolean(createdJoinCode)}
+          title="Household created"
+          onClose={() => setCreatedJoinCode('')}
+          actions={<Button onClick={() => setCreatedJoinCode('')}>Done</Button>}
+        >
+          <HouseholdInvite joinCode={createdJoinCode} />
+        </Modal>
       </>
     )
   }
@@ -87,49 +90,48 @@ export function Dashboard() {
   }
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', px: { xs: 2, md: 5 }, py: 4 }}>
-      <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+    <main className="min-h-screen px-4 py-8 md:px-10">
+      <div className="mx-auto max-w-[1120px]">
         <AppHeader page="dashboard" />
 
-        {membersQuery.error && <Alert severity="error" sx={{ mb: 2 }}>{membersQuery.error.message}</Alert>}
+        {membersQuery.error && <Alert severity="error" className="mb-4">{membersQuery.error.message}</Alert>}
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', gap: 2, mb: 2 }}>
-          <Box>
-            <Typography variant="overline" color="text.secondary">{household.household.name}</Typography>
-            <Box component="h1" sx={{ fontSize: '2rem', fontWeight: 700, lineHeight: 1.2, m: 0 }}>
-              Overview
-            </Box>
-          </Box>
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
+              {household.household.name}
+            </p>
+            <h1 className="m-0 text-[2rem] leading-tight font-bold">Overview</h1>
+          </div>
           <Button
             variant="contained"
-            startIcon={<AddOutlinedIcon />}
             disabled={membersQuery.isLoading || profileQuery.isLoading || !members.length || !profileQuery.data}
             onClick={() => {
               setEditingExpense(undefined)
               setDialogOpen(true)
             }}
           >
-            New expense
+            <AddIcon /> New expense
           </Button>
-        </Box>
+        </div>
 
         <BalanceCards expenses={expenses} currentUserId={user?.id ?? ''} />
 
-        <Paper variant="outlined" sx={{ borderRadius: 2, p: { xs: 2, sm: 3 } }}>
-          <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
+        <Card className="p-4 sm:p-6">
+          <h2 className="mb-4 text-xl font-bold">
             {filtersActive ? 'Matching expenses' : 'Recent expenses'}
-          </Typography>
+          </h2>
           <ExpenseFilters filters={filters} members={members} onChange={setFilters} />
           {expensesQuery.isLoading ? (
-            <CircularProgress size={24} />
+            <Spinner />
           ) : expensesQuery.error ? (
             <Alert severity="error">{expensesQuery.error.message}</Alert>
           ) : visibleExpenses.length === 0 ? (
-            <Box sx={{ minHeight: 140, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
-              <Typography color="text.secondary">
+            <div className="grid min-h-35 place-items-center text-center">
+              <p className="text-neutral-600 dark:text-neutral-400">
                 {filtersActive ? 'No expenses match your filters' : 'No expenses yet'}
-              </Typography>
-            </Box>
+              </p>
+            </div>
           ) : (
             <ExpenseList
               expenses={visibleExpenses}
@@ -139,8 +141,8 @@ export function Dashboard() {
               onDelete={setExpenseToDelete}
             />
           )}
-        </Paper>
-      </Box>
+        </Card>
+      </div>
 
       <DeleteExpenseDialog
         householdId={householdId}
@@ -161,6 +163,6 @@ export function Dashboard() {
           }}
         />
       )}
-    </Box>
+    </main>
   )
 }

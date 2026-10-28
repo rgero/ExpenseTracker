@@ -1,7 +1,6 @@
-import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
-import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
-import { Box, IconButton } from '@mui/material'
 import type { Expense } from '../../services/types.ts'
+import { IconButton } from '../ui/Button.tsx'
+import { DeleteIcon, EditIcon } from '../ui/Icons.tsx'
 
 export function ExpenseActions({
   expense,
@@ -15,27 +14,19 @@ export function ExpenseActions({
   onDelete: (expense: Expense) => void
 }) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-      <IconButton
-        size="small"
-        sx={{ minWidth: { xs: 44, sm: 0 }, minHeight: { xs: 44, sm: 0 } }}
-        title="Edit expense"
-        aria-label={`Edit ${expense.name}`}
-        onClick={() => onEdit(expense)}
-      >
-        <EditOutlinedIcon fontSize="small" />
+    <div className="flex justify-end">
+      <IconButton title="Edit expense" aria-label={`Edit ${expense.name}`} onClick={() => onEdit(expense)}>
+        <EditIcon />
       </IconButton>
       <IconButton
-        size="small"
-        sx={{ minWidth: { xs: 44, sm: 0 }, minHeight: { xs: 44, sm: 0 } }}
-        color="error"
+        tone="error"
         title="Delete expense"
         aria-label={`Delete ${expense.name}`}
         disabled={deleting}
         onClick={() => onDelete(expense)}
       >
-        <DeleteOutlineOutlinedIcon fontSize="small" />
+        <DeleteIcon />
       </IconButton>
-    </Box>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import { Box, Paper, Typography } from '@mui/material'
+import { Card } from '../ui/Card.tsx'
 import type { Expense } from '../../services/types.ts'
 import { calculateBalances, formatMinor } from '../expenses/expenseUtils.ts'
 
@@ -10,16 +10,17 @@ function BalanceCard({
   amounts: { currency: string; amount: number }[]
 }) {
   return (
-    <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2 }}>
-      <Typography color="text.secondary" variant="body2">{label}</Typography>
+    <Card className="p-5">
+      <p className="text-sm text-neutral-600 dark:text-neutral-400">{label}</p>
       {amounts.length ? amounts.map(({ currency, amount }) => (
-        <Typography key={currency} variant="h6" sx={{ fontWeight: 700, mt: 1 }}>
-          {formatMinor(amount, currency)} <Typography component="span" variant="caption" color="text.secondary">{currency}</Typography>
-        </Typography>
+        <p key={currency} className="mt-2 text-xl font-bold">
+          {formatMinor(amount, currency)}{' '}
+          <span className="text-xs font-normal text-neutral-600 dark:text-neutral-400">{currency}</span>
+        </p>
       )) : (
-        <Typography variant="h6" sx={{ fontWeight: 700, mt: 1 }}>No balance</Typography>
+        <p className="mt-2 text-xl font-bold">No balance</p>
       )}
-    </Paper>
+    </Card>
   )
 }
 
@@ -30,10 +31,10 @@ export function BalanceCards({ expenses, currentUserId }: { expenses: Expense[];
   const net = balanceRows.map(([currency, balance]) => ({ currency, amount: balance.owed - balance.owes }))
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, mb: 4 }}>
+    <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
       <BalanceCard label="Owed to you" amounts={owed} />
       <BalanceCard label="You owe" amounts={owes} />
       <BalanceCard label="Net balance" amounts={net} />
-    </Box>
+    </div>
   )
 }

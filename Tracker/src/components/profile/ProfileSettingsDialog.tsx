@@ -1,17 +1,11 @@
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  Switch,
-  TextField,
-} from '@mui/material'
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useUpdateMyProfile } from './hooks/useProfile.ts'
 import type { Profile } from '../../services/types.ts'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { TextField } from '../ui/Field.tsx'
+import { Modal } from '../ui/Modal.tsx'
 
 interface ProfileSettingsDialogProps {
   open: boolean
@@ -30,7 +24,7 @@ export function ProfileSettingsDialog({
   const [formError, setFormError] = useState('')
   const updateMutation = useUpdateMyProfile()
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
 
@@ -61,48 +55,51 @@ export function ProfileSettingsDialog({
   }
 
   return (
-    <Dialog open={open} onClose={updateMutation.isPending ? undefined : onClose} fullWidth maxWidth="xs">
-      <form onSubmit={handleSubmit}>
-        <DialogTitle>Profile settings</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2, pt: '12px !important' }}>
-          <TextField
-            label="Display name"
-            value={displayName}
-            onChange={(event) => setDisplayName(event.target.value)}
-            required
-            autoComplete="name"
-            slotProps={{ htmlInput: { maxLength: 120 } }}
-          />
-          <TextField
-            label="Default currency"
-            value={defaultCurrency}
-            onChange={(event) => setDefaultCurrency(event.target.value.toUpperCase())}
-            required
-            helperText="Used to prefill new expenses. Existing expenses keep their currency."
-            slotProps={{ htmlInput: { maxLength: 3, minLength: 3 } }}
-          />
-          <FormControlLabel
-            label="Dark mode"
-            control={
-              <Switch
-                checked={themeMode === 'dark'}
-                onChange={(_, checked) => setThemeMode(checked ? 'dark' : 'light')}
-                disabled={updateMutation.isPending}
-              />
-            }
-          />
-          {formError && <Alert severity="error">{formError}</Alert>}
-          {updateMutation.error && <Alert severity="error">{updateMutation.error.message}</Alert>}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button type="button" onClick={onClose} disabled={updateMutation.isPending}>
-            Cancel
-          </Button>
+    <Modal
+      open={open}
+      as="form"
+      onSubmit={handleSubmit}
+      title="Profile settings"
+      onClose={updateMutation.isPending ? undefined : onClose}
+      actions={
+        <>
+          <Button onClick={onClose} disabled={updateMutation.isPending}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={updateMutation.isPending}>
             {updateMutation.isPending ? 'Saving…' : 'Save settings'}
           </Button>
-        </DialogActions>
-      </form>
-    </Dialog>
+        </>
+      }
+    >
+      <TextField
+        label="Display name"
+        value={displayName}
+        onChange={(event) => setDisplayName(event.target.value)}
+        required
+        autoComplete="name"
+        maxLength={120}
+      />
+      <TextField
+        label="Default currency"
+        value={defaultCurrency}
+        onChange={(event) => setDefaultCurrency(event.target.value.toUpperCase())}
+        required
+        helperText="Used to prefill new expenses. Existing expenses keep their currency."
+        maxLength={3}
+        minLength={3}
+      />
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          role="switch"
+          className="size-4 accent-emerald-700"
+          checked={themeMode === 'dark'}
+          onChange={(event) => setThemeMode(event.target.checked ? 'dark' : 'light')}
+          disabled={updateMutation.isPending}
+        />
+        Dark mode
+      </label>
+      {formError && <Alert severity="error">{formError}</Alert>}
+      {updateMutation.error && <Alert severity="error">{updateMutation.error.message}</Alert>}
+    </Modal>
   )
 }

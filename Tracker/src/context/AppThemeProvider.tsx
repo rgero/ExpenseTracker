@@ -1,36 +1,20 @@
-import { createTheme, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material'
-import type { PropsWithChildren } from 'react'
+import { useEffect, type PropsWithChildren } from 'react'
 import { useMyProfile } from '../components/profile/hooks/useProfile.ts'
 
 export function AppThemeProvider({ children }: PropsWithChildren) {
   const profileQuery = useMyProfile()
-  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
-  const mode = profileQuery.data?.theme_mode ?? (prefersDark ? 'dark' : 'light')
-  const theme = createTheme({
-    palette: {
-      mode,
-      background: {
-        default: mode === 'dark' ? '#171918' : '#f5f6f3',
-        paper: mode === 'dark' ? '#222624' : '#ffffff',
-      },
-      ...(mode === 'light' && { text: { primary: '#242a28' } }),
-    },
-    typography: {
-      fontFamily: "'Aptos', 'Segoe UI', sans-serif",
-    },
-    components: {
-      MuiCssBaseline: {
-        styleOverrides: {
-          ':root': { colorScheme: mode },
-        },
-      },
-    },
-  })
+  const profileMode = profileQuery.data?.theme_mode
 
-  return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      {children}
-    </ThemeProvider>
-  )
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const apply = () => {
+      const dark = (profileMode ?? (media.matches ? 'dark' : 'light')) === 'dark'
+      document.documentElement.classList.toggle('dark', dark)
+    }
+    apply()
+    media.addEventListener('change', apply)
+    return () => media.removeEventListener('change', apply)
+  }, [profileMode])
+
+  return children
 }

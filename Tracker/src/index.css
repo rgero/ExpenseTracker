@@ -1,24 +1,25 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Aptos', 'Segoe UI', sans-serif;
+}
+
 :root {
-  font-family: 'Aptos', 'Segoe UI', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
+:root.dark {
+  color-scheme: dark;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
-}
-
-button,
-input,
-textarea,
-select {
-  font: inherit;
+  @apply bg-[#f5f6f3] text-[#242a28] dark:bg-[#171918] dark:text-neutral-100;
 }

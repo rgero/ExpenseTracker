@@ -1,6 +1,9 @@
-import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { AppHeader } from '../app/AppHeader.tsx'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { Card } from '../ui/Card.tsx'
+import { Spinner } from '../ui/Spinner.tsx'
 import { HouseholdPanel } from './HouseholdPanel.tsx'
 import { useHouseholdMembers, useMyHousehold } from './hooks/useHousehold.ts'
 
@@ -11,31 +14,29 @@ export function HouseholdSettingsPage() {
   const membersQuery = useHouseholdMembers(household?.household.id)
 
   return (
-    <Box component="main" sx={{ minHeight: '100vh', px: { xs: 2, md: 5 }, py: 4 }}>
-      <Box sx={{ maxWidth: 1120, mx: 'auto' }}>
+    <main className="min-h-screen px-4 py-8 md:px-10">
+      <div className="mx-auto max-w-[1120px]">
         <AppHeader page="household" />
-        <Typography variant="overline" color="text.secondary">Household</Typography>
-        <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 3 }}>
-          Settings
-        </Typography>
+        <p className="text-xs uppercase tracking-widest text-neutral-600 dark:text-neutral-400">Household</p>
+        <h1 className="mb-6 text-4xl font-bold">Settings</h1>
 
         {householdQuery.isLoading ? (
-          <CircularProgress aria-label="Loading household" />
+          <Spinner label="Loading household" />
         ) : householdQuery.error ? (
           <Alert severity="error">{householdQuery.error.message}</Alert>
         ) : !household ? (
-          <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
-            <Typography sx={{ mb: 2 }}>Create or join a household from the dashboard to manage its settings.</Typography>
+          <Card className="p-6">
+            <p className="mb-4">Create or join a household from the dashboard to manage its settings.</p>
             <Button variant="contained" onClick={() => navigate('/')}>Go to dashboard</Button>
-          </Paper>
+          </Card>
         ) : membersQuery.error ? (
           <Alert severity="error">{membersQuery.error.message}</Alert>
         ) : membersQuery.isLoading ? (
-          <CircularProgress aria-label="Loading household members" />
+          <Spinner label="Loading household members" />
         ) : (
           <HouseholdPanel household={household} members={membersQuery.data ?? []} />
         )}
-      </Box>
-    </Box>
+      </div>
+    </main>
   )
 }

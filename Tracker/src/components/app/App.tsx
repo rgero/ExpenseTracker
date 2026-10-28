@@ -1,9 +1,12 @@
-import { Alert, Box, Button, CircularProgress, Paper, Typography } from '@mui/material'
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../../context/AuthStore.ts'
 import { Dashboard } from '../dashboard/Dashboard.tsx'
 import { HouseholdSettingsPage } from '../households/HouseholdSettingsPage.tsx'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { Card } from '../ui/Card.tsx'
+import { Spinner } from '../ui/Spinner.tsx'
 
 export default function App() {
   const { user, isLoading, isConfigured, signInWithDiscord } = useAuth()
@@ -11,28 +14,26 @@ export default function App() {
 
   if (!isConfigured) {
     return (
-      <Box sx={{ maxWidth: 560, mx: 'auto', p: 3, pt: { xs: 8, md: 14 } }}>
+      <div className="mx-auto max-w-[560px] p-6 pt-16 md:pt-28">
         <Alert severity="warning">
           Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to connect this app.
         </Alert>
-      </Box>
+      </div>
     )
   }
 
   if (isLoading) {
-    return <CircularProgress aria-label="Loading session" sx={{ display: 'block', mx: 'auto', mt: 12 }} />
+    return <Spinner label="Loading session" className="mx-auto mt-24" />
   }
 
   if (!user) {
     return (
-      <Box sx={{ maxWidth: 420, mx: 'auto', px: 2, pt: { xs: 10, md: 16 } }}>
-        <Paper variant="outlined" sx={{ p: 4, borderRadius: 2, textAlign: 'center' }}>
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>
-            Expense Tracker
-          </Typography>
-          <Typography color="text.secondary" sx={{ mb: 3 }}>
+      <div className="mx-auto max-w-[420px] px-4 pt-20 md:pt-32">
+        <Card className="p-8 text-center">
+          <h1 className="mb-2 text-2xl font-bold">Expense Tracker</h1>
+          <p className="mb-6 text-neutral-600 dark:text-neutral-400">
             Sign in to manage your household expenses.
-          </Typography>
+          </p>
           <Button
             variant="contained"
             fullWidth
@@ -45,9 +46,9 @@ export default function App() {
           >
             Continue with Discord
           </Button>
-          {authError && <Alert severity="error" sx={{ mt: 2 }}>{authError}</Alert>}
-        </Paper>
-      </Box>
+          {authError && <Alert severity="error" className="mt-4 text-left">{authError}</Alert>}
+        </Card>
+      </div>
     )
   }
 
