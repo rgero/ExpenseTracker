@@ -196,7 +196,7 @@ export function ExpenseDialog({
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           required
-          min={0.01}
+          min={10 ** -currencyDigits(currency)}
           step={10 ** -currencyDigits(currency)}
         />
         <TextField

@@ -44,8 +44,25 @@ Set the environment values in `.env.local` before signing in. The development se
 | `npm run build` | Type-check and create a production build in `dist/`. |
 | `npm run lint` | Lint with oxlint. |
 | `npm run preview` | Serve the production build locally. |
+| `npm test` | Run the test suite once (Vitest). |
+| `npm run test:watch` | Re-run tests on change. |
+| `npm run coverage` | Run tests with a v8 coverage report (`coverage/`). |
 
-Run `npm run build` and `npm run lint` before committing.
+Run `npm run build`, `npm run lint` and `npm test` before committing. There is no CI; checks run locally.
+
+## Testing
+
+Tests live in `test/` (outside `src/`) and use Vitest, jsdom and React Testing Library. Supabase is never contacted: services are tested against a fake client, and component tests mock the service modules.
+
+| Path | Covers |
+| --- | --- |
+| `test/services/` | Service layer (expenses, households, profiles, Supabase client setup). |
+| `test/context/` | `AuthProvider` and `AppThemeProvider`. |
+| `test/components/**/hooks/` | TanStack Query hooks (queries, mutations, cache invalidation). |
+| `test/components/` | UI primitives, expense, dashboard, household, profile and app components. |
+| `test/utils/` | Shared helpers: data factories, fake Supabase client, `renderWithProviders`. |
+
+SQL migrations and real RLS/RPC behavior are not covered; they need a live Supabase project.
 
 ## Deployment
 
