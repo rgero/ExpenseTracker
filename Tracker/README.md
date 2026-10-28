@@ -5,10 +5,11 @@ A React, TypeScript, Tailwind CSS, Supabase, and TanStack Query application for 
 ## Project layout
 
 - `src/components/app/` contains the app entry and authentication gate.
-- `src/components/dashboard/` contains balances and recent expense activity.
-- `src/components/expenses/` contains expense forms and feature-local query hooks.
+- `src/components/dashboard/` contains the dashboard page and balance cards.
+- `src/components/expenses/` contains the expense list, search/filters, dialogs, utilities, and feature-local query hooks.
 - `src/components/households/` contains household setup, the `/household` settings page, and feature-local query hooks.
 - `src/components/profile/` contains profile settings and feature-local query hooks.
+- `src/components/ui/` contains shared Tailwind-based primitives (buttons, fields, modal, alerts, icons).
 - `src/context/` contains shared authentication and React Query providers.
 - `src/services/` contains Supabase access, database types, and profile/expense/household operations.
 - `supabase/migrations/` contains versioned database schema, RLS policies, and transactional functions.
@@ -35,12 +36,22 @@ npm run dev
 
 Set the environment values in `.env.local` before signing in. The development server runs at `http://localhost:5173` by default.
 
-## Verify
+## Scripts
 
-```powershell
-npm run build
-npm run lint
-```
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server. |
+| `npm run build` | Type-check and create a production build in `dist/`. |
+| `npm run lint` | Lint with oxlint. |
+| `npm run preview` | Serve the production build locally. |
+
+Run `npm run build` and `npm run lint` before committing.
+
+## Deployment
+
+The `Dockerfile` builds the app and serves `dist/` with `serve` on port 8475; `serve.json` rewrites all routes to `index.html` for client-side routing. `dockerBuild.sh` builds and pushes the image, and `docker-compose.yml` runs it behind Traefik using environment values from `.env`.
+
+`VITE_` values are embedded at build time, so provide them in `.env` before building the image.
 
 ## Data behavior
 
@@ -48,7 +59,8 @@ npm run lint
 - Users can edit their display name and default currency in Profile settings. The default currency only prefills new expenses; existing expenses keep their saved currencies.
 - Profile settings also includes a Dark mode switch. Save settings to apply the mode throughout the app and store it on your Supabase profile for future sessions and other devices. Existing and new profiles default to light mode; before a profile loads and while signed out, the app follows the device color scheme.
 - Each expense stores integer minor units and its own three-letter currency code. Balances are shown separately by currency; no currency conversion is performed.
-- Recent expenses use stacked cards on phones (below 600px) and a table on larger screens. Both layouts show the same details and edit/delete controls.
+- Recent expenses show the latest 10. Search by name or description and filter by payer and date range to see every match; balances always cover all expenses.
+- Expenses use stacked cards on phones (below 640px) and a table on larger screens. Both layouts show the same details and edit/delete controls.
 - Deleting an expense requires confirmation in an app dialog. Failed deletions keep the dialog open with an error so you can retry or cancel.
 - Splits may be equal or explicit percentages totaling 100%. The database allocates any minor-unit remainder deterministically.
 - Join codes are random, stored as hashes, expire after 30 days, and are shown only when created or regenerated.
