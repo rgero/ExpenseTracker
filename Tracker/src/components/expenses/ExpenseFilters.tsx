@@ -1,5 +1,5 @@
 import type { HouseholdMember } from '../../services/types.ts'
-import { Button } from '../ui/Button.tsx'
+import { ClearIcon } from '../ui/Icons.tsx'
 import { SelectField, TextField } from '../ui/Field.tsx'
 import { emptyFilters, hasActiveFilters, type ExpenseFilterValues } from './expenseUtils.ts'
 
@@ -47,7 +47,16 @@ export function ExpenseFilters({
         value={filters.dateTo}
         onChange={(event) => update({ dateTo: event.target.value })}
       />
-      {hasActiveFilters(filters) && <Button onClick={() => onChange(emptyFilters)}>Clear</Button>}
+      <button
+        type="button"
+        title="Clear filters"
+        aria-label="Clear filters"
+        disabled={!hasActiveFilters(filters)}
+        onClick={() => onChange(emptyFilters)}
+        className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-md text-neutral-600 transition-colors hover:bg-black/5 disabled:pointer-events-none disabled:opacity-40 dark:text-neutral-300 dark:hover:bg-white/10"
+      >
+        <ClearIcon />
+      </button>
     </div>
   )
 }
