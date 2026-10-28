@@ -5,6 +5,8 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  FormControlLabel,
+  Switch,
   TextField,
 } from '@mui/material'
 import { useState } from 'react'
@@ -24,6 +26,7 @@ export function ProfileSettingsDialog({
 }: ProfileSettingsDialogProps) {
   const [displayName, setDisplayName] = useState(profile.display_name)
   const [defaultCurrency, setDefaultCurrency] = useState(profile.default_currency)
+  const [themeMode, setThemeMode] = useState(profile.theme_mode)
   const [formError, setFormError] = useState('')
   const updateMutation = useUpdateMyProfile()
 
@@ -52,7 +55,7 @@ export function ProfileSettingsDialog({
     }
 
     updateMutation.mutate(
-      { display_name: normalizedName, default_currency: normalizedCurrency },
+      { display_name: normalizedName, default_currency: normalizedCurrency, theme_mode: themeMode },
       { onSuccess: onClose },
     )
   }
@@ -77,6 +80,16 @@ export function ProfileSettingsDialog({
             required
             helperText="Used to prefill new expenses. Existing expenses keep their currency."
             slotProps={{ htmlInput: { maxLength: 3, minLength: 3 } }}
+          />
+          <FormControlLabel
+            label="Dark mode"
+            control={
+              <Switch
+                checked={themeMode === 'dark'}
+                onChange={(_, checked) => setThemeMode(checked ? 'dark' : 'light')}
+                disabled={updateMutation.isPending}
+              />
+            }
           />
           {formError && <Alert severity="error">{formError}</Alert>}
           {updateMutation.error && <Alert severity="error">{updateMutation.error.message}</Alert>}

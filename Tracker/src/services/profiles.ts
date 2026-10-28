@@ -1,9 +1,10 @@
 import { getSupabaseClient } from './supabase.ts'
-import type { Profile } from './types.ts'
+import type { Profile, ThemeMode } from './types.ts'
 
 export interface ProfileInput {
   display_name: string
   default_currency: string
+  theme_mode: ThemeMode
 }
 
 export async function getMyProfile(): Promise<Profile> {
@@ -14,7 +15,7 @@ export async function getMyProfile(): Promise<Profile> {
 
   const { data, error } = await client
     .from('profiles')
-    .select('id, display_name, default_currency, email, created_at, updated_at')
+    .select('id, display_name, default_currency, theme_mode, email, created_at, updated_at')
     .eq('id', userData.user.id)
     .single()
   if (error) throw error
@@ -29,6 +30,9 @@ export async function updateMyProfile(input: ProfileInput): Promise<Profile> {
 
   const displayName = input.display_name.trim()
   const currency = input.default_currency.trim().toUpperCase()
+  if (input.theme_mode !== 'light' && input.theme_mode !== 'dark') {
+    throw new Error('Choose light or dark mode.')
+  }
   if (!displayName || displayName.length > 120) {
     throw new Error('Display name must be between 1 and 120 characters.')
   }
@@ -43,9 +47,9 @@ export async function updateMyProfile(input: ProfileInput): Promise<Profile> {
 
   const { data, error } = await client
     .from('profiles')
-    .update({ display_name: displayName, default_currency: currency })
+    .update({ display_name: displayName, default_currency: currency, theme_mode: input.theme_mode })
     .eq('id', userData.user.id)
-    .select('id, display_name, default_currency, email, created_at, updated_at')
+    .select('id, display_name, default_currency, theme_mode, email, created_at, updated_at')
     .single()
   if (error) throw error
   return data as Profile

@@ -49,7 +49,7 @@ export function AppHeader({ page }: AppHeaderProps) {
         </Box>
       </Box>
       {profileQuery.error && <Alert severity="error" sx={{ mb: 2 }}>{profileQuery.error.message}</Alert>}
-      {profileQuery.data && (
+      {settingsOpen && profileQuery.data && (
         <ProfileSettingsDialog
           open={settingsOpen}
           profile={profileQuery.data}

@@ -1,4 +1,5 @@
 export type HouseholdRole = 'admin' | 'member'
+export type ThemeMode = 'light' | 'dark'
 
 export interface Household extends Record<string, unknown> {
   id: string
@@ -21,6 +22,7 @@ export interface Profile extends Record<string, unknown> {
   id: string
   display_name: string
   default_currency: string
+  theme_mode: ThemeMode
   email: string | null
   created_at: string
   updated_at: string
