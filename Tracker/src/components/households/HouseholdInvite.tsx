@@ -1,7 +1,8 @@
-import ContentCopyOutlinedIcon from '@mui/icons-material/ContentCopyOutlined'
-import { Box, Button, Paper, Typography } from '@mui/material'
 import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
+import { Button } from '../ui/Button.tsx'
+import { Card } from '../ui/Card.tsx'
+import { CopyIcon } from '../ui/Icons.tsx'
 
 interface HouseholdInviteProps {
   joinCode: string
@@ -23,34 +24,24 @@ export function HouseholdInvite({ joinCode }: HouseholdInviteProps) {
   }
 
   return (
-    <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
-      <Typography variant="body2">
-        Anyone with this invite can join until it expires in 30 days.
-      </Typography>
-      <Box sx={{ bgcolor: '#fff', p: 1, lineHeight: 0, borderRadius: 1 }}>
+    <div className="grid justify-items-start gap-3">
+      <p className="text-sm">Anyone with this invite can join until it expires in 30 days.</p>
+      <div className="rounded bg-white p-2 leading-none">
         <QRCodeSVG value={inviteLink} size={184} level="M" title="Household join link QR code" />
-      </Box>
-      <Typography variant="caption" color="text.secondary">Invite link</Typography>
-      <Paper variant="outlined" sx={{ width: '100%', p: 1.5, overflowWrap: 'anywhere' }}>
-        <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{inviteLink}</Typography>
-      </Paper>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-        <Button
-          size="small"
-          variant="outlined"
-          startIcon={<ContentCopyOutlinedIcon />}
-          onClick={() => void copyText(inviteLink, 'Invite link')}
-        >
-          Copy invite link
+      </div>
+      <span className="text-xs text-neutral-600 dark:text-neutral-400">Invite link</span>
+      <Card className="w-full p-3 break-words">
+        <p className="font-mono text-sm">{inviteLink}</p>
+      </Card>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outlined" onClick={() => void copyText(inviteLink, 'Invite link')}>
+          <CopyIcon /> Copy invite link
         </Button>
-        <Button
-          size="small"
-          onClick={() => void copyText(joinCode, 'Join code')}
-        >
+        <Button size="sm" onClick={() => void copyText(joinCode, 'Join code')}>
           Copy code instead
         </Button>
-      </Box>
-      {copyMessage && <Typography variant="caption" role="status">{copyMessage}</Typography>}
-    </Box>
+      </div>
+      {copyMessage && <span className="text-xs" role="status">{copyMessage}</span>}
+    </div>
   )
 }

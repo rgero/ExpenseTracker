@@ -1,21 +1,12 @@
-import {
-  Alert,
-  Box,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControlLabel,
-  MenuItem,
-  TextField,
-  Typography,
-} from '@mui/material'
 import { useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
 import { useAuth } from '../../context/AuthStore.ts'
 import { useCreateExpense, useUpdateExpense } from './hooks/useExpenses.ts'
 import type { Expense, ExpenseInput, HouseholdMember } from '../../services/types.ts'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { SelectField, TextArea, TextField } from '../ui/Field.tsx'
+import { Modal } from '../ui/Modal.tsx'
 
 interface ExpenseDialogProps {
   open: boolean
@@ -114,7 +105,7 @@ export function ExpenseDialog({
     if (splitType === 'percentage') setPercentages(evenlySplitPercentages(nextIds))
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setFormError('')
 
@@ -175,143 +166,139 @@ export function ExpenseDialog({
   }
 
   return (
-    <Dialog
+    <Modal
       open={open}
+      as="form"
+      onSubmit={handleSubmit}
+      title={expense ? 'Edit expense' : 'New expense'}
       onClose={isPending ? undefined : onClose}
-      fullWidth
-      maxWidth="sm"
-      sx={{ '& .MuiDialog-paper': { m: { xs: 2, sm: 4 }, width: { xs: 'calc(100% - 32px)', sm: 'calc(100% - 64px)' } } }}
-    >
-      <Box component="form" onSubmit={handleSubmit}>
-        <DialogTitle>{expense ? 'Edit expense' : 'New expense'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2, px: { xs: 2, sm: 3 }, pt: '12px !important' }}>
-          <TextField
-            label="Expense name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            required
-            slotProps={{ htmlInput: { maxLength: 120 } }}
-          />
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 110px' }, gap: 2 }}>
-            <TextField
-              label="Amount"
-              type="number"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              required
-              slotProps={{ htmlInput: { min: 0.01, step: 10 ** -currencyDigits(currency) } }}
-            />
-            <TextField
-              label="Currency"
-              value={currency}
-              onChange={(event) => setCurrency(event.target.value.toUpperCase())}
-              required
-              slotProps={{ htmlInput: { maxLength: 3 } }}
-            />
-          </Box>
-          <TextField
-            label="Description"
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            multiline
-            minRows={2}
-            slotProps={{ htmlInput: { maxLength: 2000 } }}
-          />
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: { xs: 1, sm: 2 } }}>
-            <TextField
-              label="Date"
-              type="date"
-              value={expenseDate}
-              onChange={(event) => setExpenseDate(event.target.value)}
-              required
-              sx={{ minWidth: 0, '& input': { minWidth: 0, px: { xs: 1, sm: 1.75 }, fontSize: { xs: '0.875rem', sm: '1rem' } } }}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
-            <TextField
-              select
-              label="Paid by"
-              value={paidBy}
-              onChange={(event) => setPaidBy(event.target.value)}
-              required
-              sx={{ minWidth: 0 }}
-            >
-              {members.map((member) => (
-                <MenuItem key={member.user_id} value={member.user_id}>
-                  {member.profile.display_name}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Box>
-          <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
-            <Button
-              type="button"
-              variant={splitType === 'equal' ? 'contained' : 'outlined'}
-              onClick={() => handleSplitTypeChange('equal')}
-            >
-              Equal split
-            </Button>
-            <Button
-              type="button"
-              variant={splitType === 'percentage' ? 'contained' : 'outlined'}
-              onClick={() => handleSplitTypeChange('percentage')}
-            >
-              Percentages
-            </Button>
-          </Box>
-          <Box>
-            <Typography variant="subtitle2" sx={{ mb: 0.5 }}>
-              Split between
-            </Typography>
-            {members.map((member) => (
-              <Box
-                key={member.user_id}
-                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-              >
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      checked={participantIds.includes(member.user_id)}
-                      onChange={(event) => handleParticipantChange(member.user_id, event.target.checked)}
-                    />
-                  }
-                  label={member.profile.display_name}
-                />
-                {splitType === 'percentage' && participantIds.includes(member.user_id) && (
-                  <TextField
-                    type="number"
-                    value={percentages[member.user_id] ?? ''}
-                    onChange={(event) =>
-                      setPercentages((current) => ({
-                        ...current,
-                        [member.user_id]: event.target.value,
-                      }))
-                    }
-                    sx={{ width: 110 }}
-                    slotProps={{ htmlInput: { min: 0, max: 100, step: 0.0001, 'aria-label': `${member.profile.display_name} percentage` } }}
-                  />
-                )}
-              </Box>
-            ))}
-            {splitType === 'percentage' && (
-              <Typography color={Math.abs(percentageTotal - 100) < 0.00005 ? 'success.main' : 'text.secondary'} variant="caption">
-                Total: {percentageTotal.toFixed(2)}%
-              </Typography>
-            )}
-          </Box>
-          {formError && <Alert severity="error">{formError}</Alert>}
-          {(createMutation.error || updateMutation.error) && (
-            <Alert severity="error">
-              {(createMutation.error ?? updateMutation.error)?.message}
-            </Alert>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button type="button" onClick={onClose} disabled={isPending}>Cancel</Button>
+      maxWidth="max-w-xl"
+      actions={
+        <>
+          <Button onClick={onClose} disabled={isPending}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={isPending}>
             {isPending ? 'Saving…' : expense ? 'Save changes' : 'Save expense'}
           </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+        </>
+      }
+    >
+      <TextField
+        label="Expense name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        required
+        maxLength={120}
+      />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_110px]">
+        <TextField
+          label="Amount"
+          type="number"
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          required
+          min={0.01}
+          step={10 ** -currencyDigits(currency)}
+        />
+        <TextField
+          label="Currency"
+          value={currency}
+          onChange={(event) => setCurrency(event.target.value.toUpperCase())}
+          required
+          maxLength={3}
+        />
+      </div>
+      <TextArea
+        label="Description"
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        rows={2}
+        maxLength={2000}
+      />
+      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2 sm:gap-4">
+        <TextField
+          label="Date"
+          type="date"
+          value={expenseDate}
+          onChange={(event) => setExpenseDate(event.target.value)}
+          required
+        />
+        <SelectField
+          label="Paid by"
+          value={paidBy}
+          onChange={(event) => setPaidBy(event.target.value)}
+          required
+        >
+          {members.map((member) => (
+            <option key={member.user_id} value={member.user_id}>
+              {member.profile.display_name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          variant={splitType === 'equal' ? 'contained' : 'outlined'}
+          onClick={() => handleSplitTypeChange('equal')}
+        >
+          Equal split
+        </Button>
+        <Button
+          variant={splitType === 'percentage' ? 'contained' : 'outlined'}
+          onClick={() => handleSplitTypeChange('percentage')}
+        >
+          Percentages
+        </Button>
+      </div>
+      <div>
+        <p className="mb-1 text-sm font-medium">Split between</p>
+        {members.map((member) => (
+          <div key={member.user_id} className="flex items-center justify-between py-1">
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-emerald-700"
+                checked={participantIds.includes(member.user_id)}
+                onChange={(event) => handleParticipantChange(member.user_id, event.target.checked)}
+              />
+              {member.profile.display_name}
+            </label>
+            {splitType === 'percentage' && participantIds.includes(member.user_id) && (
+              <TextField
+                type="number"
+                wrapperClassName="w-28"
+                value={percentages[member.user_id] ?? ''}
+                onChange={(event) =>
+                  setPercentages((current) => ({
+                    ...current,
+                    [member.user_id]: event.target.value,
+                  }))
+                }
+                min={0}
+                max={100}
+                step={0.0001}
+                aria-label={`${member.profile.display_name} percentage`}
+              />
+            )}
+          </div>
+        ))}
+        {splitType === 'percentage' && (
+          <span
+            className={`text-xs ${
+              Math.abs(percentageTotal - 100) < 0.00005
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-neutral-600 dark:text-neutral-400'
+            }`}
+          >
+            Total: {percentageTotal.toFixed(2)}%
+          </span>
+        )}
+      </div>
+      {formError && <Alert severity="error">{formError}</Alert>}
+      {(createMutation.error || updateMutation.error) && (
+        <Alert severity="error">
+          {(createMutation.error ?? updateMutation.error)?.message}
+        </Alert>
+      )}
+    </Modal>
   )
 }

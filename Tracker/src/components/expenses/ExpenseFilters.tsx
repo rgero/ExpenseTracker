@@ -1,5 +1,6 @@
-import { Box, Button, MenuItem, TextField } from '@mui/material'
 import type { HouseholdMember } from '../../services/types.ts'
+import { Button } from '../ui/Button.tsx'
+import { SelectField, TextField } from '../ui/Field.tsx'
 import { emptyFilters, hasActiveFilters, type ExpenseFilterValues } from './expenseUtils.ts'
 
 export function ExpenseFilters({
@@ -14,46 +15,39 @@ export function ExpenseFilters({
   const update = (patch: Partial<ExpenseFilterValues>) => onChange({ ...filters, ...patch })
 
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
+    <div className="mb-4 flex flex-wrap items-end gap-3">
       <TextField
-        size="small"
         label="Search expenses"
+        wrapperClassName="flex-[1_1_220px]"
         value={filters.search}
         onChange={(event) => update({ search: event.target.value })}
-        sx={{ flex: '1 1 220px' }}
       />
-      <TextField
-        select
-        size="small"
+      <SelectField
         label="Paid by"
+        wrapperClassName="flex-[1_1_160px]"
         value={filters.payer}
         onChange={(event) => update({ payer: event.target.value })}
-        sx={{ flex: '1 1 160px' }}
       >
-        <MenuItem value="">Anyone</MenuItem>
+        <option value="">Anyone</option>
         {members.map((member) => (
-          <MenuItem key={member.user_id} value={member.user_id}>{member.profile.display_name}</MenuItem>
+          <option key={member.user_id} value={member.user_id}>{member.profile.display_name}</option>
         ))}
-      </TextField>
+      </SelectField>
       <TextField
-        size="small"
         type="date"
         label="From"
+        wrapperClassName="flex-[1_1_150px]"
         value={filters.dateFrom}
         onChange={(event) => update({ dateFrom: event.target.value })}
-        slotProps={{ inputLabel: { shrink: true } }}
-        sx={{ flex: '1 1 150px' }}
       />
       <TextField
-        size="small"
         type="date"
         label="To"
+        wrapperClassName="flex-[1_1_150px]"
         value={filters.dateTo}
         onChange={(event) => update({ dateTo: event.target.value })}
-        slotProps={{ inputLabel: { shrink: true } }}
-        sx={{ flex: '1 1 150px' }}
       />
       {hasActiveFilters(filters) && <Button onClick={() => onChange(emptyFilters)}>Clear</Button>}
-    </Box>
+    </div>
   )
 }

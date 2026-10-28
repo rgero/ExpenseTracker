@@ -1,5 +1,5 @@
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
+import type { FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -7,6 +7,10 @@ import {
   useCreateHousehold,
   useJoinHousehold,
 } from './hooks/useHousehold.ts'
+import { Alert } from '../ui/Alert.tsx'
+import { Button } from '../ui/Button.tsx'
+import { Card } from '../ui/Card.tsx'
+import { TextField } from '../ui/Field.tsx'
 
 interface HouseholdSetupProps {
   onCreated: (joinCode: string) => void
@@ -23,7 +27,7 @@ export function HouseholdSetup({ onCreated }: HouseholdSetupProps) {
   const joinMutation = useJoinHousehold()
   const error = createMutation.error ?? joinMutation.error
 
-  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
+  function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     createMutation.mutate(name.trim(), {
       onSuccess: async (created) => {
@@ -33,7 +37,7 @@ export function HouseholdSetup({ onCreated }: HouseholdSetupProps) {
     })
   }
 
-  function handleJoin(event: React.FormEvent<HTMLFormElement>) {
+  function handleJoin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     joinMutation.mutate(code.trim(), {
       onSuccess: () => setSearchParams({}, { replace: true }),
@@ -41,44 +45,34 @@ export function HouseholdSetup({ onCreated }: HouseholdSetupProps) {
   }
 
   return (
-    <Box sx={{ maxWidth: 520, mx: 'auto', px: 2, pt: { xs: 5, md: 8 } }}>
-      <Typography variant="overline" color="text.secondary">
-        Household
-      </Typography>
-      <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 3 }}>
-        Get started
-      </Typography>
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-        <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
-          <Button
-            variant={mode === 'create' ? 'contained' : 'outlined'}
-            onClick={() => setMode('create')}
-          >
+    <div className="mx-auto max-w-[520px] px-4 pt-10 md:pt-16">
+      <p className="text-xs uppercase tracking-widest text-neutral-600 dark:text-neutral-400">Household</p>
+      <h1 className="mb-6 text-4xl font-bold">Get started</h1>
+      <Card className="p-4 sm:p-6">
+        <div className="mb-6 flex gap-2">
+          <Button variant={mode === 'create' ? 'contained' : 'outlined'} onClick={() => setMode('create')}>
             Create household
           </Button>
-          <Button
-            variant={mode === 'join' ? 'contained' : 'outlined'}
-            onClick={() => setMode('join')}
-          >
+          <Button variant={mode === 'join' ? 'contained' : 'outlined'} onClick={() => setMode('join')}>
             Join household
           </Button>
-        </Box>
+        </div>
 
         {mode === 'create' ? (
-          <Box component="form" onSubmit={handleCreate} sx={{ display: 'grid', gap: 2 }}>
+          <form onSubmit={handleCreate} className="grid gap-4">
             <TextField
               label="Household name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               required
-              slotProps={{ htmlInput: { maxLength: 80 } }}
+              maxLength={80}
             />
             <Button type="submit" variant="contained" disabled={!name.trim() || createMutation.isPending}>
               {createMutation.isPending ? 'Creating…' : 'Create household'}
             </Button>
-          </Box>
+          </form>
         ) : (
-          <Box component="form" onSubmit={handleJoin} sx={{ display: 'grid', gap: 2 }}>
+          <form onSubmit={handleJoin} className="grid gap-4">
             <TextField
               label="Join code"
               value={code}
@@ -89,15 +83,11 @@ export function HouseholdSetup({ onCreated }: HouseholdSetupProps) {
             <Button type="submit" variant="contained" disabled={!code.trim() || joinMutation.isPending}>
               {joinMutation.isPending ? 'Joining…' : 'Join household'}
             </Button>
-          </Box>
+          </form>
         )}
 
-        {error && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {error.message}
-          </Alert>
-        )}
-      </Paper>
-    </Box>
+        {error && <Alert severity="error" className="mt-4">{error.message}</Alert>}
+      </Card>
+    </div>
   )
 }

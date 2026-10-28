@@ -1,6 +1,6 @@
 # Expense Tracker
 
-A React, TypeScript, Material UI, Supabase, and TanStack Query application for managing shared household expenses.
+A React, TypeScript, Tailwind CSS, Supabase, and TanStack Query application for managing shared household expenses.
 
 ## Project layout
 
