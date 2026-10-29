@@ -45,6 +45,10 @@ beforeEach(() => {
 })
 
 const table = () => screen.findByRole('table', { name: 'Recent household expenses' })
+const openExpenseFilters = async () => {
+  await userEvent.click(screen.getByRole('button', { name: 'Filter expenses' }))
+  return screen.findByRole('dialog', { name: 'Expense filters' })
+}
 
 describe('Dashboard states', () => {
   it('shows a spinner while the household loads', () => {
@@ -85,6 +89,17 @@ describe('Dashboard states', () => {
     expect(screen.getAllByText('No balance')).toHaveLength(3)
   })
 
+  it('opens filters in a dialog from the expense heading', async () => {
+    renderWithProviders(<Dashboard />)
+    await screen.findByRole('heading', { name: 'Recent expenses' })
+    const dialog = await openExpenseFilters()
+    expect(within(dialog).getByLabelText('Search expenses')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filter expenses' })).toHaveAttribute('aria-expanded', 'true')
+    expect(within(dialog).getByRole('button', { name: 'Clear filters' })).toBeDisabled()
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog', { name: 'Expense filters' })).not.toBeInTheDocument()
+  })
+
   it('shows expense load errors', async () => {
     expensesSvc.listExpenses.mockRejectedValue(new Error('expenses exploded'))
     renderWithProviders(<Dashboard />)
@@ -119,6 +134,7 @@ describe('Dashboard expense list', () => {
     expensesSvc.listExpenses.mockResolvedValue(manyExpenses(12))
     renderWithProviders(<Dashboard />)
     await table()
+    await openExpenseFilters()
     await userEvent.type(screen.getByLabelText('Search expenses'), 'expense')
     expect(screen.getByRole('heading', { name: 'Matching expenses' })).toBeInTheDocument()
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(13)
@@ -131,6 +147,7 @@ describe('Dashboard expense list', () => {
     ])
     renderWithProviders(<Dashboard />)
     await table()
+    await openExpenseFilters()
 
     await userEvent.type(screen.getByLabelText('Search expenses'), 'rent')
     expect(within(screen.getByRole('table')).queryByText('Groceries')).not.toBeInTheDocument()
@@ -150,6 +167,7 @@ describe('Dashboard expense list', () => {
     expensesSvc.listExpenses.mockResolvedValue([makeExpense()])
     renderWithProviders(<Dashboard />)
     await table()
+    await openExpenseFilters()
     await userEvent.type(screen.getByLabelText('Search expenses'), 'zzz')
     expect(screen.getByText('No expenses match your filters')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))

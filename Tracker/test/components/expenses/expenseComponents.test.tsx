@@ -30,6 +30,12 @@ describe('ExpenseFilters', () => {
     expect(options).toEqual(['Anyone', 'Me', 'Other'])
   })
 
+  it('stacks controls vertically inside the filter dialog', () => {
+    render(<Harness />)
+    expect(screen.getByLabelText('Search expenses').parentElement?.parentElement).toHaveClass('flex-col')
+    expect(screen.getByLabelText('Search expenses')).toHaveClass('w-full')
+  })
+
   it('reports search changes', async () => {
     const onChange = vi.fn()
     render(<Harness onChange={onChange} />)
@@ -53,23 +59,6 @@ describe('ExpenseFilters', () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...emptyFilters, dateFrom: '2026-01-02', dateTo: '2026-02-03' })
   })
 
-  it('keeps the clear button rendered but disabled until a filter is set', async () => {
-    render(<Harness />)
-    const clear = screen.getByRole('button', { name: 'Clear filters' })
-    expect(clear).toBeDisabled()
-    await userEvent.type(screen.getByLabelText('Search expenses'), 'x')
-    expect(clear).toBeEnabled()
-  })
-
-  it('clears every filter', async () => {
-    const onChange = vi.fn()
-    render(<Harness initial={{ search: 'x', payer: ME, dateFrom: '2026-01-01', dateTo: '2026-02-01' }} onChange={onChange} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-    expect(onChange).toHaveBeenCalledWith(emptyFilters)
-    expect(screen.getByLabelText('Search expenses')).toHaveValue('')
-    expect(screen.getByLabelText('Paid by')).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeDisabled()
-  })
 })
 
 describe('ExpenseActions', () => {

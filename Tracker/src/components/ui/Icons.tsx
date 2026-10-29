@@ -52,3 +52,6 @@ export const CopyIcon = (p: SVGProps<SVGSVGElement>) => (
 export const ClearIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><path d="M18 6 6 18M6 6l12 12" /></Icon>
 )
+export const FilterIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5Z" /></Icon>
+)

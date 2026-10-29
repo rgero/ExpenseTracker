@@ -5,7 +5,7 @@ import { useMyProfile } from '../profile/hooks/useProfile.ts'
 import { useExpenses } from '../expenses/hooks/useExpenses.ts'
 import { ExpenseDialog } from '../expenses/ExpenseDialog.tsx'
 import { DeleteExpenseDialog } from '../expenses/DeleteExpenseDialog.tsx'
-import { ExpenseFilters } from '../expenses/ExpenseFilters.tsx'
+import { ExpenseFiltersDialog } from '../expenses/ExpenseFiltersDialog.tsx'
 import { ExpenseList } from '../expenses/ExpenseList.tsx'
 import {emptyFilters, filterExpenses, hasActiveFilters, type ExpenseFilterValues} from '../expenses/expenseUtils.ts'
 import { HouseholdSetup } from '../households/HouseholdSetup.tsx'
@@ -15,7 +15,7 @@ import type { Expense } from '../../services/types.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
-import { AddIcon } from '../ui/Icons.tsx'
+import { AddIcon, FilterIcon } from '../ui/Icons.tsx'
 import { Modal } from '../ui/Modal.tsx'
 import { Spinner } from '../ui/Spinner.tsx'
 import { BalanceCards } from './BalanceCards.tsx'
@@ -44,6 +44,7 @@ export function Dashboard() {
   const [expenseToDelete, setExpenseToDelete] = useState<Expense>()
   const [createdJoinCode, setCreatedJoinCode] = useState('')
   const [filters, setFilters] = useState<ExpenseFilterValues>(emptyFilters)
+  const [filtersDialogOpen, setFiltersDialogOpen] = useState(false)
 
   if (householdQuery.isLoading) {
     return (
@@ -118,10 +119,22 @@ export function Dashboard() {
         <BalanceCards expenses={expenses} currentUserId={user?.id ?? ''} />
 
         <Card className="p-4 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold">
-            {filtersActive ? 'Matching expenses' : 'Recent expenses'}
-          </h2>
-          <ExpenseFilters filters={filters} members={members} onChange={setFilters} />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="m-0 text-xl font-bold">
+              {filtersActive ? 'Matching expenses' : 'Recent expenses'}
+            </h2>
+            <button
+              type="button"
+              title="Filter expenses"
+              aria-label="Filter expenses"
+              aria-haspopup="dialog"
+              aria-expanded={filtersDialogOpen}
+              onClick={() => setFiltersDialogOpen(true)}
+              className={`inline-flex size-[42px] shrink-0 items-center justify-center rounded-md transition-colors hover:bg-black/5 dark:hover:bg-white/10 ${filtersActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-neutral-600 dark:text-neutral-300'}`}
+            >
+              <FilterIcon />
+            </button>
+          </div>
           {expensesQuery.isLoading ? (
             <Spinner />
           ) : expensesQuery.error ? (
@@ -143,6 +156,14 @@ export function Dashboard() {
           )}
         </Card>
       </div>
+
+      <ExpenseFiltersDialog
+        open={filtersDialogOpen}
+        filters={filters}
+        members={members}
+        onChange={setFilters}
+        onClose={() => setFiltersDialogOpen(false)}
+      />
 
       <DeleteExpenseDialog
         householdId={householdId}
