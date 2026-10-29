@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthStore.ts'
 import { useMyProfile } from '../profile/hooks/useProfile.ts'
 import { ProfileSettingsDialog } from '../profile/ProfileSettingsDialog.tsx'
 import { Alert } from '../ui/Alert.tsx'
 import { IconButton } from '../ui/Button.tsx'
-import { BackIcon, GroupsIcon, LogoutIcon, SettingsIcon, WalletIcon } from '../ui/Icons.tsx'
+import { BackIcon, GroupsIcon, LogoutIcon, SettingsIcon } from '../ui/Icons.tsx'
 
 interface AppHeaderProps {
   page: 'dashboard' | 'household'
@@ -21,10 +21,10 @@ export function AppHeader({ page }: AppHeaderProps) {
   return (
     <>
       <div className="mb-10 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <WalletIcon className="text-emerald-700 dark:text-emerald-400" width="1.5em" height="1.5em" />
-          <span className="text-xl font-bold">Expense Tracker</span>
-        </div>
+        <Link to="/" className="flex items-center gap-3 text-inherit no-underline">
+          <img src="/capybara.ico" alt="" className="size-8 object-contain" />
+          <span className="text-xl font-bold">Capybara</span>
+        </Link>
         <div className="flex items-center">
           <IconButton
             title={navLabel}

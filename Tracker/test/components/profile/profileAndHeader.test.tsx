@@ -108,6 +108,12 @@ describe('AppHeader', () => {
     expect(screen.getByTestId('where').textContent).toBe('/')
   })
 
+  it('navigates to the root page from the Capybara brand', async () => {
+    setup('household', '/household')
+    await userEvent.click(screen.getByRole('link', { name: 'Capybara' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/')
+  })
+
   it('signs out', async () => {
     const { authValue } = setup('dashboard')
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
