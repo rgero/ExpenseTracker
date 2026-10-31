@@ -214,7 +214,7 @@ export function ExpenseDialog({
         rows={2}
         maxLength={2000}
       />
-      <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-2 sm:gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <TextField
           label="Date"
           type="date"
