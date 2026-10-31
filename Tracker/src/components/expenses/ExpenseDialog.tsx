@@ -214,16 +214,19 @@ export function ExpenseDialog({
         rows={2}
         maxLength={2000}
       />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid w-full min-w-0 grid-cols-1 gap-4 overflow-hidden sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <TextField
           label="Date"
           type="date"
+          wrapperClassName="w-full min-w-0 overflow-hidden"
+          className="w-full max-w-full min-w-0 [appearance:none] [-webkit-appearance:none]"
           value={expenseDate}
           onChange={(event) => setExpenseDate(event.target.value)}
           required
         />
         <SelectField
           label="Paid by"
+          wrapperClassName="min-w-0 max-w-full"
           value={paidBy}
           onChange={(event) => setPaidBy(event.target.value)}
           required
