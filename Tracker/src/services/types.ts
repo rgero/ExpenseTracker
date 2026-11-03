@@ -48,7 +48,7 @@ export interface ExpenseRow extends Record<string, unknown> {
   amount_minor: number
   currency: string
   expense_date: string
-  split_type: 'equal' | 'percentage'
+  split_type: 'equal' | 'percentage' | 'amount'
   created_at: string
   updated_at: string
 }
@@ -60,6 +60,7 @@ export interface Expense extends ExpenseRow {
 export interface ExpenseSplitInput {
   user_id: string
   percentage?: number
+  amount_minor?: number
 }
 
 export interface ExpenseInput {
@@ -70,7 +71,7 @@ export interface ExpenseInput {
   amount_minor: number
   currency: string
   expense_date: string
-  split_type: 'equal' | 'percentage'
+  split_type: 'equal' | 'percentage' | 'amount'
   splits: ExpenseSplitInput[]
 }
 

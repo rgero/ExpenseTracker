@@ -105,6 +105,20 @@ describe('createExpense', () => {
     ])
   })
 
+  it('includes minor-unit amounts for amount splits', async () => {
+    fake.setRpc('expense_create', { data: 'id' })
+    await createExpense({
+      ...baseInput,
+      split_type: 'amount',
+      splits: [{ user_id: 'u1', amount_minor: 700 }, { user_id: 'u2', amount_minor: 500 }],
+    })
+    const params = fake.client.rpc.mock.calls[0][1] as { p_splits: unknown[] }
+    expect(params.p_splits).toEqual([
+      { user_id: 'u1', amount_minor: 700 },
+      { user_id: 'u2', amount_minor: 500 },
+    ])
+  })
+
   it('throws the rpc error', async () => {
     fake.setRpc('expense_create', { error: new Error('denied') })
     await expect(createExpense(baseInput)).rejects.toThrow('denied')

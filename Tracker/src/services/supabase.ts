@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+﻿import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ExpenseRow, ExpenseSplit, Household, HouseholdMembership, Profile } from './types.ts'
 
@@ -51,7 +51,7 @@ export interface Database {
           p_amount_minor: number
           p_currency: string
           p_expense_date: string
-          p_split_type: 'equal' | 'percentage'
+          p_split_type: 'equal' | 'percentage' | 'amount'
           p_splits: { user_id: string; percentage?: number }[]
         }
         Returns: string
@@ -65,7 +65,7 @@ export interface Database {
           p_amount_minor: number
           p_currency: string
           p_expense_date: string
-          p_split_type: 'equal' | 'percentage'
+          p_split_type: 'equal' | 'percentage' | 'amount'
           p_splits: { user_id: string; percentage?: number }[]
         }
         Returns: string

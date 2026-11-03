@@ -6,7 +6,9 @@ function toRpcSplits(input: ExpenseInput) {
     user_id: split.user_id,
     ...(input.split_type === 'percentage'
       ? { percentage: split.percentage }
-      : {}),
+      : input.split_type === 'amount'
+        ? { amount_minor: split.amount_minor }
+        : {}),
   }))
 }
 

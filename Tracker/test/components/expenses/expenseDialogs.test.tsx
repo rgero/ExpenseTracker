@@ -197,6 +197,44 @@ describe('ExpenseDialog percentages', () => {
   })
 })
 
+describe('ExpenseDialog amounts', () => {
+  it('splits evenly when switching to by amount', async () => {
+    renderDialog()
+    await fillBasics('Dinner', '20')
+    await userEvent.click(screen.getByRole('button', { name: 'By amount' }))
+    expect(screen.getByLabelText('Me amount')).toHaveValue(10)
+    expect(screen.getByLabelText('Other amount')).toHaveValue(10)
+  })
+
+  it('rejects participant amounts that do not total the expense', async () => {
+    renderDialog()
+    await fillBasics()
+    await userEvent.click(screen.getByRole('button', { name: 'By amount' }))
+    await userEvent.clear(screen.getByLabelText('Me amount'))
+    await userEvent.type(screen.getByLabelText('Me amount'), '5')
+    submitForm()
+    expect(await screen.findByText('Participant amounts must total the expense amount.')).toBeInTheDocument()
+    expect(svc.createExpense).not.toHaveBeenCalled()
+  })
+
+  it('submits participant amounts in minor units', async () => {
+    svc.createExpense.mockResolvedValue('id')
+    renderDialog()
+    await fillBasics()
+    await userEvent.click(screen.getByRole('button', { name: 'By amount' }))
+    await userEvent.clear(screen.getByLabelText('Me amount'))
+    await userEvent.type(screen.getByLabelText('Me amount'), '12')
+    await userEvent.clear(screen.getByLabelText('Other amount'))
+    await userEvent.type(screen.getByLabelText('Other amount'), '8')
+    await userEvent.click(screen.getByRole('button', { name: 'Save expense' }))
+    await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
+    expect(svc.createExpense.mock.calls[0][0]).toMatchObject({
+      split_type: 'amount',
+      splits: [{ user_id: ME, amount_minor: 1200 }, { user_id: OTHER, amount_minor: 800 }],
+    })
+  })
+})
+
 describe('ExpenseDialog (edit)', () => {
   it('prefills from the expense', () => {
     renderDialog({ expense: makeExpense({ description: 'Weekly', paid_by: OTHER }) })

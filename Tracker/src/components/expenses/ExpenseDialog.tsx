@@ -31,6 +31,20 @@ function evenlySplitPercentages(userIds: string[]) {
   )
 }
 
+function amountSharesForUsers(userIds: string[], totalAmount: number, digits: number) {
+  if (userIds.length === 0) return {}
+  const totalMinor = Math.round(totalAmount * 10 ** digits)
+  const factor = 10 ** digits
+  const baseShare = Math.floor(totalMinor / userIds.length)
+  const remainder = totalMinor % userIds.length
+  return Object.fromEntries(
+    userIds.map((userId, index) => [
+      userId,
+      ((baseShare + (index < remainder ? 1 : 0)) / factor).toFixed(digits),
+    ]),
+  )
+}
+
 function currencyDigits(currency: string) {
   try {
     return new Intl.NumberFormat(undefined, {
@@ -66,7 +80,7 @@ export function ExpenseDialog({
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency)
   const [expenseDate, setExpenseDate] = useState(expense?.expense_date ?? DEFAULT_EXPENSE_DATE)
   const [paidBy, setPaidBy] = useState(expense?.paid_by ?? user?.id ?? '')
-  const [splitType, setSplitType] = useState<'equal' | 'percentage'>(expense?.split_type ?? 'equal')
+  const [splitType, setSplitType] = useState<'equal' | 'percentage' | 'amount'>(expense?.split_type ?? 'equal')
   const [participantIds, setParticipantIds] = useState<string[]>(initialParticipantIds)
   const [percentages, setPercentages] = useState<Record<string, string>>(() =>
     expense
@@ -78,6 +92,16 @@ export function ExpenseDialog({
         )
       : evenlySplitPercentages(initialParticipantIds),
   )
+  const [amountShares, setAmountShares] = useState<Record<string, string>>(() => {
+    if (!expense || expense.split_type !== 'amount') return {}
+    const digits = currencyDigits(expense.currency)
+    return Object.fromEntries(
+      expense.expense_splits.map((split) => [
+        split.user_id,
+        (split.share_minor / 10 ** digits).toFixed(digits),
+      ]),
+    )
+  })
   const [formError, setFormError] = useState('')
   const isPending = createMutation.isPending || updateMutation.isPending
 
@@ -89,11 +113,19 @@ export function ExpenseDialog({
     (total, member) => total + (Number(percentages[member.user_id]) || 0),
     0,
   )
+  const digits = currencyDigits(currency)
+  const amountMinor = Number.isFinite(Number(amount)) ? Math.round(Number(amount) * 10 ** digits) : 0
+  const amountShareTotalMinor = selectedMembers.reduce((total, member) => {
+    const value = Number(amountShares[member.user_id])
+    return total + (Number.isFinite(value) ? Math.round(value * 10 ** digits) : 0)
+  }, 0)
 
-  function handleSplitTypeChange(nextType: 'equal' | 'percentage') {
+  function handleSplitTypeChange(nextType: 'equal' | 'percentage' | 'amount') {
     setSplitType(nextType)
     if (nextType === 'percentage') {
       setPercentages(evenlySplitPercentages(participantIds))
+    } else if (nextType === 'amount') {
+      setAmountShares(amountSharesForUsers(participantIds, Number(amount) || 0, currencyDigits(currency)))
     }
   }
 
@@ -103,6 +135,7 @@ export function ExpenseDialog({
       : participantIds.filter((id) => id !== userId)
     setParticipantIds(nextIds)
     if (splitType === 'percentage') setPercentages(evenlySplitPercentages(nextIds))
+    if (splitType === 'amount') setAmountShares(amountSharesForUsers(nextIds, Number(amount) || 0, currencyDigits(currency)))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -139,6 +172,10 @@ export function ExpenseDialog({
       setFormError('Participant percentages must total 100%.')
       return
     }
+    if (splitType === 'amount' && amountShareTotalMinor !== amountMinor) {
+      setFormError('Participant amounts must total the expense amount.')
+      return
+    }
 
     const input: ExpenseInput = {
       household_id: householdId,
@@ -153,7 +190,9 @@ export function ExpenseDialog({
         user_id: userId,
         ...(splitType === 'percentage'
           ? { percentage: Number(percentages[userId]) }
-          : {}),
+          : splitType === 'amount'
+            ? { amount_minor: Math.round(Number(amountShares[userId]) * 10 ** digits) }
+            : {}),
       })),
     }
 
@@ -238,7 +277,7 @@ export function ExpenseDialog({
           ))}
         </SelectField>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-3 gap-2">
         <Button
           variant={splitType === 'equal' ? 'contained' : 'outlined'}
           onClick={() => handleSplitTypeChange('equal')}
@@ -250,6 +289,12 @@ export function ExpenseDialog({
           onClick={() => handleSplitTypeChange('percentage')}
         >
           Percentages
+        </Button>
+        <Button
+          variant={splitType === 'amount' ? 'contained' : 'outlined'}
+          onClick={() => handleSplitTypeChange('amount')}
+        >
+          By amount
         </Button>
       </div>
       <div>
@@ -282,6 +327,22 @@ export function ExpenseDialog({
                 aria-label={`${member.profile.display_name} percentage`}
               />
             )}
+            {splitType === 'amount' && participantIds.includes(member.user_id) && (
+              <TextField
+                type="number"
+                wrapperClassName="w-28"
+                value={amountShares[member.user_id] ?? ''}
+                onChange={(event) =>
+                  setAmountShares((current) => ({
+                    ...current,
+                    [member.user_id]: event.target.value,
+                  }))
+                }
+                min={0}
+                step={10 ** -digits}
+                aria-label={`${member.profile.display_name} amount`}
+              />
+            )}
           </div>
         ))}
         {splitType === 'percentage' && (
@@ -293,6 +354,11 @@ export function ExpenseDialog({
             }`}
           >
             Total: {percentageTotal.toFixed(2)}%
+          </span>
+        )}
+        {splitType === 'amount' && (
+          <span className={`text-xs ${amountShareTotalMinor === amountMinor ? 'text-emerald-700 dark:text-emerald-400' : 'text-neutral-600 dark:text-neutral-400'}`}>
+            Total: {(amountShareTotalMinor / 10 ** digits).toFixed(digits)} {currency.trim().toUpperCase()}
           </span>
         )}
       </div>
