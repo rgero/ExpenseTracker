@@ -18,7 +18,7 @@ A React, TypeScript, Tailwind CSS, Supabase, and TanStack Query application for 
 
 1. Create a Supabase project.
 2. Open the SQL Editor in the Supabase dashboard and run `supabase/migrations/20261027000000_initial_schema.sql`.
-3. Run `supabase/migrations/20261027010000_profile_preferences.sql` to enable editable display names and default currency, then `supabase/migrations/20261028000000_profile_theme_mode.sql` to enable saved light/dark mode preferences. For an existing database, run only migrations that have not yet been applied.
+3. Run `supabase/migrations/20261027010000_profile_preferences.sql` to enable editable display names and default currency, then `supabase/migrations/20261028000000_profile_theme_mode.sql` to enable saved light/dark mode preferences. Run `supabase/migrations/20261108000000_preserve_profile_display_name.sql` to keep Discord profile updates from overwriting a user's chosen display name. For an existing database, run only migrations that have not yet been applied.
 4. Create a Discord application in the Discord Developer Portal. Under OAuth2, add Supabase's callback URL (`https://<project-ref>.supabase.co/auth/v1/callback`) as a redirect URI. Copy the Discord client ID and client secret into Supabase's Discord provider settings, then enable the provider.
 5. Set the Supabase Site URL to `http://localhost:5173` and add `http://localhost:5173/**` to the allowed redirect URLs so invite query parameters survive Discord sign-in. Add the deployed app URL with `/**` before production use.
 6. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` using the project URL and publishable/anon key from Supabase.
