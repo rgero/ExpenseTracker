@@ -8,7 +8,9 @@ import { renderWithProviders } from '../../utils/render.tsx'
 import { Route, Routes, useLocation } from 'react-router-dom'
 
 const profileSvc = vi.hoisted(() => ({ getMyProfile: vi.fn(), updateMyProfile: vi.fn() }))
+const feedbackSvc = vi.hoisted(() => ({ submitFeedback: vi.fn() }))
 vi.mock('../../../src/services/profiles.ts', () => profileSvc)
+vi.mock('../../../src/services/apiGithubLogger.ts', () => feedbackSvc)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -104,6 +106,51 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
+  it('places feedback above sign out and submits the feedback form', async () => {
+    feedbackSvc.submitFeedback.mockResolvedValue(undefined)
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    const menuItems = screen.getAllByRole('menuitem')
+    expect(menuItems.map((item) => item.textContent?.trim())).toEqual([
+      'Profile settings',
+      'Household settings',
+      'Give feedback',
+      'Sign out',
+    ])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Give feedback' }))
+    expect(screen.getByRole('dialog', { name: 'Give feedback' })).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Title'), 'A suggestion')
+    await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    await waitFor(() => expect(feedbackSvc.submitFeedback).toHaveBeenCalledWith({
+      title: 'A suggestion',
+      description: '',
+    }))
+    expect(await screen.findByText('Thanks for your feedback.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('requires a non-blank feedback title', async () => {
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Give feedback' }))
+    await userEvent.type(screen.getByLabelText('Title'), '   ')
+    fireEvent.submit(screen.getByRole('dialog'))
+    expect(await screen.findByText('Enter a title for your feedback.')).toBeInTheDocument()
+    expect(feedbackSvc.submitFeedback).not.toHaveBeenCalled()
+  })
+
+  it('shows feedback submission errors', async () => {
+    feedbackSvc.submitFeedback.mockRejectedValue(new Error('feedback failed'))
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Give feedback' }))
+    await userEvent.type(screen.getByLabelText('Title'), 'A suggestion')
+    await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    expect(await screen.findByText('feedback failed')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Give feedback' })).toBeInTheDocument()
+  })
+
   it('navigates back to the dashboard from household settings', async () => {
     setup('household', '/household')
     await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
@@ -149,6 +196,7 @@ describe('AppHeader', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
     expect(screen.getByRole('menuitem', { name: 'Profile settings' })).toBeDisabled()
     expect(screen.getByRole('menuitem', { name: 'Household settings' })).toBeEnabled()
+    expect(screen.getByRole('menuitem', { name: 'Give feedback' })).toBeEnabled()
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeEnabled()
   })
 
@@ -160,7 +208,7 @@ describe('AppHeader', () => {
     await userEvent.click(trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('menu', { name: 'Profile menu' })).toHaveAttribute('id', trigger.getAttribute('aria-controls'))
-    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4)
     await userEvent.click(trigger)
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
@@ -213,7 +261,7 @@ describe('AppHeader', () => {
     await userEvent.keyboard('{ArrowUp}')
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus()
     await userEvent.keyboard('{ArrowUp}')
-    expect(screen.getByRole('menuitem', { name: 'Household settings' })).toHaveFocus()
+    expect(screen.getByRole('menuitem', { name: 'Give feedback' })).toHaveFocus()
     await userEvent.keyboard('{ArrowDown}')
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus()
   })

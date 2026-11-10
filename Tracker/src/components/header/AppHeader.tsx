@@ -4,6 +4,8 @@ import { useAuth } from '../../context/AuthStore.ts'
 import { useMyProfile } from '../profile/hooks/useProfile.ts'
 import { ProfileSettingsDialog } from '../profile/ProfileSettingsDialog.tsx'
 import { Alert } from '../ui/Alert.tsx'
+import { FeedbackDialog } from './FeedbackDialog.tsx'
+import { FeedbackOption } from './FeedbackOption.tsx'
 import { HouseholdNavigationOption } from './HouseholdNavigationOption.tsx'
 import { ProfileMenu } from './ProfileMenu.tsx'
 import { ProfileSettingsOption } from './ProfileSettingsOption.tsx'
@@ -18,6 +20,7 @@ export function AppHeader({ page }: AppHeaderProps) {
   const navigate = useNavigate()
   const profileQuery = useMyProfile()
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
 
   return (
     <>
@@ -35,6 +38,7 @@ export function AppHeader({ page }: AppHeaderProps) {
             page={page}
             onClick={() => navigate(page === 'dashboard' ? '/household' : '/')}
           />
+          <FeedbackOption onClick={() => setFeedbackOpen(true)} />
           <SignOutOption onClick={() => void signOut()} />
         </ProfileMenu>
       </div>
@@ -46,6 +50,7 @@ export function AppHeader({ page }: AppHeaderProps) {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+      {feedbackOpen && <FeedbackDialog open onClose={() => setFeedbackOpen(false)} />}
     </>
   )
 }
