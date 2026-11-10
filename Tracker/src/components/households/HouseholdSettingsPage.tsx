@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { AppHeader } from '../app/AppHeader.tsx'
+import { AppHeader } from '../header/AppHeader.tsx'
 import { Alert } from '../ui/Alert.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'

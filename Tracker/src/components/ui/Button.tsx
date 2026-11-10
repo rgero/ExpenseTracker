@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, ComponentProps } from 'react'
 
 type Variant = 'contained' | 'outlined' | 'text'
 type Tone = 'primary' | 'error'
@@ -48,7 +48,7 @@ export function IconButton({
   className = '',
   type = 'button',
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: Tone }) {
+}: ComponentProps<'button'> & { tone?: Tone }) {
   return (
     <button
       type={type}

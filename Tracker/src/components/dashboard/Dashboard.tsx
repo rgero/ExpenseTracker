@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../../context/AuthStore.ts'
-import { AppHeader } from '../app/AppHeader.tsx'
+import { AppHeader } from '../header/AppHeader.tsx'
 import { useMyProfile } from '../profile/hooks/useProfile.ts'
 import { useExpenses } from '../expenses/hooks/useExpenses.ts'
 import { ExpenseDialog } from '../expenses/ExpenseDialog.tsx'

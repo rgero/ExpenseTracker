@@ -4,8 +4,10 @@ import { useAuth } from '../../context/AuthStore.ts'
 import { useMyProfile } from '../profile/hooks/useProfile.ts'
 import { ProfileSettingsDialog } from '../profile/ProfileSettingsDialog.tsx'
 import { Alert } from '../ui/Alert.tsx'
-import { IconButton } from '../ui/Button.tsx'
-import { BackIcon, GroupsIcon, LogoutIcon, SettingsIcon } from '../ui/Icons.tsx'
+import { HouseholdNavigationOption } from './HouseholdNavigationOption.tsx'
+import { ProfileMenu } from './ProfileMenu.tsx'
+import { ProfileSettingsOption } from './ProfileSettingsOption.tsx'
+import { SignOutOption } from './SignOutOption.tsx'
 
 interface AppHeaderProps {
   page: 'dashboard' | 'household'
@@ -16,7 +18,6 @@ export function AppHeader({ page }: AppHeaderProps) {
   const navigate = useNavigate()
   const profileQuery = useMyProfile()
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const navLabel = page === 'dashboard' ? 'Household settings' : 'Back to dashboard'
 
   return (
     <>
@@ -25,26 +26,17 @@ export function AppHeader({ page }: AppHeaderProps) {
           <img src="/capybara.ico" alt="" className="size-8 object-contain" />
           <span className="text-xl font-bold">Capybara</span>
         </Link>
-        <div className="flex items-center">
-          <IconButton
-            title={navLabel}
-            aria-label={navLabel}
-            onClick={() => navigate(page === 'dashboard' ? '/household' : '/')}
-          >
-            {page === 'dashboard' ? <GroupsIcon /> : <BackIcon />}
-          </IconButton>
-          <IconButton
-            title="Profile settings"
-            aria-label="Profile settings"
+        <ProfileMenu>
+          <ProfileSettingsOption
             disabled={!profileQuery.data}
             onClick={() => setSettingsOpen(true)}
-          >
-            <SettingsIcon />
-          </IconButton>
-          <IconButton title="Sign out" aria-label="Sign out" onClick={() => void signOut()}>
-            <LogoutIcon />
-          </IconButton>
-        </div>
+          />
+          <HouseholdNavigationOption
+            page={page}
+            onClick={() => navigate(page === 'dashboard' ? '/household' : '/')}
+          />
+          <SignOutOption onClick={() => void signOut()} />
+        </ProfileMenu>
       </div>
       {profileQuery.error && <Alert severity="error" className="mb-4">{profileQuery.error.message}</Alert>}
       {settingsOpen && profileQuery.data && (

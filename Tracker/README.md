@@ -5,6 +5,7 @@ A React, TypeScript, Tailwind CSS, Supabase, and TanStack Query application for 
 ## Project layout
 
 - `src/components/app/` contains the app entry and authentication gate.
+- `src/components/header/` contains the shared header, profile dropdown, and individually separated menu options.
 - `src/components/dashboard/` contains the dashboard page and balance cards.
 - `src/components/expenses/` contains the expense list, search/filters, dialogs, utilities, and feature-local query hooks.
 - `src/components/households/` contains household setup, the `/household` settings page, and feature-local query hooks.
@@ -83,3 +84,4 @@ The `Dockerfile` builds the app and serves `dist/` with `serve` on port 8475; `s
 - Join codes are random, stored as hashes, expire after 30 days, and are shown only when created or regenerated.
 - QR codes contain a public join URL with the invite token. Anyone holding that link can join while it remains valid; regenerating the invite invalidates the previous link. Treat invite links like passwords and share them only with intended household members.
 - Household reads and writes are restricted by membership and role policies. Expense writes and their split rows are atomic database operations.
+- The top-right profile button opens the same menu on desktop and mobile for household/dashboard navigation, Profile settings, and Sign out. Select an option, click outside, or press Escape to close it. Keyboard users can open with Enter, Space, or the arrow keys, move with arrows or Home/End, and Tab out.

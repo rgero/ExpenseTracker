@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { AppHeader } from '../../../src/components/app/AppHeader.tsx'
+import { AppHeader } from '../../../src/components/header/AppHeader.tsx'
 import { ProfileSettingsDialog } from '../../../src/components/profile/ProfileSettingsDialog.tsx'
 import { makeProfile } from '../../utils/factories.ts'
 import { renderWithProviders } from '../../utils/render.tsx'
@@ -91,19 +91,23 @@ describe('AppHeader', () => {
         <Routes>
           <Route path="*" element={<Where />} />
         </Routes>
+        <button type="button">Outside action</button>
       </>,
       { route },
     )
 
   it('navigates to household settings from the dashboard', async () => {
     setup('dashboard')
-    await userEvent.click(screen.getByRole('button', { name: 'Household settings' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Household settings' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/household')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('navigates back to the dashboard from household settings', async () => {
     setup('household', '/household')
-    await userEvent.click(screen.getByRole('button', { name: 'Back to dashboard' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Back to dashboard' }))
     expect(screen.getByTestId('where')).toHaveTextContent('/')
     expect(screen.getByTestId('where').textContent).toBe('/')
   })
@@ -116,16 +120,23 @@ describe('AppHeader', () => {
 
   it('signs out', async () => {
     const { authValue } = setup('dashboard')
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(authValue.signOut).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+    expect(authValue.signOut).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 
   it('enables profile settings once the profile loads and opens the dialog', async () => {
+    let resolveProfile!: (profile: ReturnType<typeof makeProfile>) => void
+    profileSvc.getMyProfile.mockReturnValue(new Promise((resolve) => { resolveProfile = resolve }))
     setup('dashboard')
-    const button = screen.getByRole('button', { name: 'Profile settings' })
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    const button = screen.getByRole('menuitem', { name: 'Profile settings' })
     expect(button).toBeDisabled()
+    resolveProfile(makeProfile())
     await waitFor(() => expect(button).toBeEnabled())
     await userEvent.click(button)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'Profile settings' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -135,5 +146,102 @@ describe('AppHeader', () => {
     profileSvc.getMyProfile.mockRejectedValue(new Error('profile failed'))
     setup('dashboard')
     expect(await screen.findByText('profile failed')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    expect(screen.getByRole('menuitem', { name: 'Profile settings' })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: 'Household settings' })).toBeEnabled()
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeEnabled()
+  })
+
+  it('starts collapsed and toggles using the profile button', async () => {
+    setup('dashboard')
+    const trigger = screen.getByRole('button', { name: 'Profile menu' })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('menuitem')).not.toBeInTheDocument()
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('menu', { name: 'Profile menu' })).toHaveAttribute('id', trigger.getAttribute('aria-controls'))
+    expect(screen.getAllByRole('menuitem')).toHaveLength(3)
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('dismisses on outside pointer interaction without stealing focus', async () => {
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    const outside = screen.getByRole('button', { name: 'Outside action' })
+    await userEvent.click(outside)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(outside).toHaveFocus()
+  })
+
+  it('dismisses on touch outside', async () => {
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.pointer({ keys: '[TouchA]', target: screen.getByTestId('where') })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('navigates with arrow keys, Home and End and restores focus on Escape', async () => {
+    const { queryClient, authValue } = setup('dashboard')
+    await waitFor(() => expect(queryClient.getQueryData(['profile', 'me', authValue.user?.id])).toBeDefined())
+    const trigger = screen.getByRole('button', { name: 'Profile menu' })
+    trigger.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    const first = screen.getByRole('menuitem', { name: 'Profile settings' })
+    const last = screen.getByRole('menuitem', { name: 'Sign out' })
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Household settings' })).toHaveFocus()
+    await userEvent.keyboard('{End}')
+    expect(last).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(last).toHaveFocus()
+    await userEvent.keyboard('{Home}')
+    expect(first).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(trigger).toHaveFocus()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('opens at the last item with ArrowUp and skips disabled options', async () => {
+    profileSvc.getMyProfile.mockReturnValue(new Promise(() => {}))
+    setup('dashboard')
+    screen.getByRole('button', { name: 'Profile menu' }).focus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowUp}')
+    expect(screen.getByRole('menuitem', { name: 'Household settings' })).toHaveFocus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus()
+  })
+
+  it.each(['{Enter}', ' '])('opens and activates options with %s', async (key) => {
+    const { queryClient, authValue } = setup('dashboard')
+    await waitFor(() => expect(queryClient.getQueryData(['profile', 'me', authValue.user?.id])).toBeDefined())
+    screen.getByRole('button', { name: 'Profile menu' }).focus()
+    await userEvent.keyboard(key)
+    expect(screen.getByRole('menuitem', { name: 'Profile settings' })).toHaveFocus()
+    await userEvent.keyboard(key)
+    expect(screen.getByRole('dialog', { name: 'Profile settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it.each([false, true])('dismisses on Tab (shift=%s) without trapping focus', async (shift) => {
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    await userEvent.tab({ shift })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(shift ? screen.getByRole('link', { name: 'Capybara' }) : screen.getByRole('button', { name: 'Outside action' })).toHaveFocus()
+  })
+
+  it('dismisses when focus moves outside programmatically', async () => {
+    setup('dashboard')
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    const outside = screen.getByRole('button', { name: 'Outside action' })
+    fireEvent.focusOut(screen.getByRole('menuitem', { name: 'Household settings' }), { relatedTarget: outside })
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
 })

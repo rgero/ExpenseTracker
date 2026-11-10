@@ -233,7 +233,8 @@ describe('Dashboard actions', () => {
   it('opens household settings navigation and profile settings from the header', async () => {
     renderWithProviders(<Dashboard />)
     await screen.findByRole('heading', { name: 'Overview' })
-    const settings = screen.getByRole('button', { name: 'Profile settings' })
+    await userEvent.click(screen.getByRole('button', { name: 'Profile menu' }))
+    const settings = screen.getByRole('menuitem', { name: 'Profile settings' })
     await waitFor(() => expect(settings).toBeEnabled())
     await userEvent.click(settings)
     expect(screen.getByRole('dialog', { name: 'Profile settings' })).toBeInTheDocument()
