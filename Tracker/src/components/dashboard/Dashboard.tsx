@@ -110,20 +110,22 @@ export function Dashboard() {
   }
 
   return (
-    <main className="min-h-screen px-4 py-8 md:px-10">
+    <main className="min-h-screen px-4 py-4 sm:py-8 md:px-10">
       <div className="mx-auto max-w-[1120px]">
         <AppHeader page="dashboard" />
 
         {membersQuery.error && <Alert severity="error" className="mb-4">{membersQuery.error.message}</Alert>}
 
-        <div className="mb-4 flex items-end justify-between gap-4">
-          <div>
+        <div className="mb-4 flex items-end justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
             <p className="text-xs uppercase tracking-widest text-neutral-600 dark:text-neutral-400">
               {household.household.name}
             </p>
-            <h1 className="m-0 text-[2rem] leading-tight font-bold">Overview</h1>
+            <h1 className="m-0 text-2xl leading-tight font-bold sm:text-[2rem]">Overview</h1>
           </div>
           <Button
+            size="sm"
+            className="min-h-9 shrink-0 sm:px-4 sm:py-2 sm:text-base"
             variant="contained"
             disabled={membersQuery.isLoading || profileQuery.isLoading || !members.length || !profileQuery.data}
             onClick={() => {
@@ -138,8 +140,8 @@ export function Dashboard() {
         <BalanceCards expenses={expenses} currentUserId={currentUserId} />
 
         <Card className="p-4 sm:p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="m-0 text-xl font-bold">
+          <div className="mb-2 flex items-center justify-between gap-3 sm:mb-4">
+            <h2 className="m-0 text-lg font-bold sm:text-xl">
               {filtersActive ? 'Matching expenses' : 'Expenses'}
             </h2>
             <button

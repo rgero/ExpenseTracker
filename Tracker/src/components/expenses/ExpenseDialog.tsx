@@ -217,12 +217,12 @@ export function ExpenseDialog({
       actions={
         <div className="flex w-full flex-wrap justify-end gap-2">
           {expense && onDelete && (
-            <Button tone="error" className="mr-auto" disabled={isPending} onClick={() => onDelete(expense)}>
+            <Button size="sm" tone="error" className="mr-auto min-h-9 sm:px-4 sm:py-2 sm:text-base" disabled={isPending} onClick={() => onDelete(expense)}>
               Delete
             </Button>
           )}
-          <Button onClick={onClose} disabled={isPending}>Cancel</Button>
-          <Button type="submit" variant="contained" disabled={isPending}>
+          <Button size="sm" className="min-h-9 sm:px-4 sm:py-2 sm:text-base" onClick={onClose} disabled={isPending}>Cancel</Button>
+          <Button size="sm" className="min-h-9 sm:px-4 sm:py-2 sm:text-base" type="submit" variant="contained" disabled={isPending}>
             {isPending ? 'Saving…' : expense ? 'Save changes' : 'Save expense'}
           </Button>
         </div>

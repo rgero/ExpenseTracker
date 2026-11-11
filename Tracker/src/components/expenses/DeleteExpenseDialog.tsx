@@ -28,8 +28,10 @@ export function DeleteExpenseDialog({
       onClose={close}
       actions={
         <>
-          <Button autoFocus disabled={mutation.isPending} onClick={close}>Cancel</Button>
+          <Button size="sm" className="min-h-9 sm:px-4 sm:py-2 sm:text-base" autoFocus disabled={mutation.isPending} onClick={close}>Cancel</Button>
           <Button
+            size="sm"
+            className="min-h-9 sm:px-4 sm:py-2 sm:text-base"
             variant="contained"
             tone="error"
             disabled={mutation.isPending}

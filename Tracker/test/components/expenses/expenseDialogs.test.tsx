@@ -241,6 +241,9 @@ describe('ExpenseDialog (edit)', () => {
     const expense = makeExpense()
     const onDelete = vi.fn()
     renderDialog({ expense, onDelete })
+    for (const name of ['Delete', 'Cancel', 'Save changes']) {
+      expect(screen.getByRole('button', { name })).toHaveClass('px-2.5', 'py-1', 'text-sm', 'min-h-9', 'sm:px-4', 'sm:py-2', 'sm:text-base')
+    }
     await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(onDelete).toHaveBeenCalledWith(expense)
     expect(svc.updateExpense).not.toHaveBeenCalled()

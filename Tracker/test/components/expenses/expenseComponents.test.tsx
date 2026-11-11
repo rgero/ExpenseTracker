@@ -221,6 +221,14 @@ describe('ExpenseList', () => {
 })
 
 describe('BalanceCards', () => {
+  it('features net balance above two compact mobile cards while preserving the desktop grid', () => {
+    render(<BalanceCards expenses={[makeExpense()]} currentUserId={ME} />)
+    expect(screen.getByLabelText('Balance summary')).toHaveClass('grid-cols-2', 'sm:grid-cols-3')
+    expect(screen.getByText('Net balance').closest('div')).toHaveClass('order-first', 'col-span-2', 'sm:order-none', 'sm:col-span-1')
+    expect(screen.getByText('Owed to you').closest('div')).toHaveClass('min-w-0', 'p-3', 'sm:p-5')
+    expect(screen.getByText('You owe').closest('div')).toHaveClass('min-w-0', 'p-3', 'sm:p-5')
+  })
+
   it('shows "No balance" for every card without expenses', () => {
     render(<BalanceCards expenses={[]} currentUserId={ME} />)
     expect(screen.getAllByText('No balance')).toHaveLength(3)
