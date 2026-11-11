@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -84,12 +84,12 @@ describe('ExpenseActions', () => {
 describe('ExpenseList', () => {
   const expenses = [
     makeExpense({ id: '1', name: 'Groceries' }),
-    makeExpense({ id: '2', name: 'Rent', paid_by: OTHER, amount_minor: 100000, expense_splits: [{ user_id: ME, share_minor: 100000, percentage: null }] }),
+    makeExpense({ id: '2', name: 'Rent', paid_by: OTHER, amount_minor: 100000, expense_splits: [{ user_id: ME, share_minor: 60000, percentage: null }] }),
   ]
   const setup = () => {
     const onEdit = vi.fn()
     const onDelete = vi.fn()
-    render(<ExpenseList expenses={expenses} members={defaultMembers()} deleting={false} onEdit={onEdit} onDelete={onDelete} />)
+    render(<ExpenseList expenses={expenses} members={defaultMembers()} currentUserId={ME} deleting={false} onEdit={onEdit} onDelete={onDelete} />)
     return { onEdit, onDelete }
   }
 
@@ -118,8 +118,67 @@ describe('ExpenseList', () => {
     expect(within(list).getByText('Paid by Other')).toBeInTheDocument()
   })
 
+  it('edits mobile expenses only on activation, not on a scrolling gesture', async () => {
+    const { onEdit, onDelete } = setup()
+    const list = screen.getByRole('list', { name: 'Household expenses' })
+    expect(within(list).queryByRole('button', { name: 'Delete Rent' })).not.toBeInTheDocument()
+    const card = within(list).getByRole('button', { name: 'Edit Rent' })
+    expect(card).toHaveClass('touch-pan-y')
+    fireEvent.touchStart(card, { touches: [{ clientX: 100, clientY: 200 }] })
+    fireEvent.touchMove(card, { touches: [{ clientX: 100, clientY: 100 }] })
+    fireEvent.touchEnd(card)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onEdit).not.toHaveBeenCalled()
+    expect(onDelete).not.toHaveBeenCalled()
+
+    await userEvent.click(card)
+    expect(onEdit).toHaveBeenCalledWith(expenses[1])
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('supports keyboard activation of mobile editing', async () => {
+    const { onEdit, onDelete } = setup()
+    const card = within(screen.getByRole('list')).getByRole('button', { name: 'Edit Rent' })
+    card.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onEdit).toHaveBeenCalledWith(expenses[1])
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
+  it('shows your share for each expense and a dash when you are not a participant', () => {
+    render(
+      <ExpenseList
+        expenses={[
+          makeExpense({ id: '1', name: 'Groceries' }),
+          makeExpense({ id: '2', name: 'Solo', expense_splits: [{ user_id: OTHER, share_minor: 5000, percentage: null }] }),
+        ]}
+        members={defaultMembers()}
+        currentUserId={ME}
+        deleting={false}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    )
+    const table = screen.getByRole('table')
+    const groceriesRow = within(table).getByText('Groceries').closest('tr')!
+    expect(within(groceriesRow).getByText('$25.00')).toBeInTheDocument()
+    const soloRow = within(table).getByText('Solo').closest('tr')!
+    expect(within(soloRow).getByText('-')).toBeInTheDocument()
+    const list = screen.getByRole('list', { name: 'Household expenses' })
+    expect(within(list).getByText('$25.00')).toBeInTheDocument()
+    expect(within(list).getByText('-')).toBeInTheDocument()
+    const shareLabels = within(list).getAllByText('Your share:')
+    expect(shareLabels).toHaveLength(2)
+    for (const label of shareLabels) {
+      expect(label).toHaveClass('sr-only')
+      expect(label.parentElement).not.toHaveAttribute('title')
+      expect(label.parentElement?.parentElement).toHaveClass('text-right', 'tabular-nums')
+    }
+  })
+
   it('falls back to "Member" for unknown payers', () => {
-    render(<ExpenseList expenses={[makeExpense({ paid_by: 'ghost' })]} members={defaultMembers()} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} />)
+    render(<ExpenseList expenses={[makeExpense({ paid_by: 'ghost' })]} members={defaultMembers()} currentUserId={ME} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} />)
     expect(within(screen.getByRole('table')).getByText('Member')).toBeInTheDocument()
   })
 
@@ -135,7 +194,7 @@ describe('ExpenseList', () => {
   it('supports header keyboard sorting, aria-sort and equivalent mobile controls', async () => {
     function Harness() {
       const [sort, setSort] = useState<ExpenseSortPreference>({ expense_sort_by: 'date', expense_sort_direction: 'desc' })
-      return <ExpenseList expenses={expenses} members={defaultMembers()} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} sort={sort} onSortChange={setSort} />
+      return <ExpenseList expenses={expenses} members={defaultMembers()} currentUserId={ME} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} sort={sort} onSortChange={setSort} />
     }
     render(<Harness />)
     const header = screen.getByRole('columnheader', { name: 'Date' })
@@ -155,7 +214,7 @@ describe('ExpenseList', () => {
   })
 
   it('disables sorting while preferences load', () => {
-    render(<ExpenseList expenses={expenses} members={defaultMembers()} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} onSortChange={vi.fn()} sortDisabled />)
+    render(<ExpenseList expenses={expenses} members={defaultMembers()} currentUserId={ME} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} onSortChange={vi.fn()} sortDisabled />)
     expect(screen.getByRole('button', { name: 'Sort by Date ascending' })).toBeDisabled()
     expect(screen.getByLabelText('Sort expenses by')).toBeDisabled()
   })

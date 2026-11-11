@@ -33,6 +33,7 @@ function PageShell({ children }: { children?: ReactNode }) {
 
 export function Dashboard() {
   const { user } = useAuth()
+  const currentUserId = user?.id ?? ''
   const profileQuery = useMyProfile()
   const sortMutation = useUpdateMyExpenseSort()
   const [sortOverride, setSortOverride] = useState<{ userId: string; preference: ExpenseSortPreference; failed: boolean }>()
@@ -90,7 +91,7 @@ export function Dashboard() {
     expense_sort_by: profileQuery.data?.expense_sort_by ?? defaultExpenseSort.expense_sort_by,
     expense_sort_direction: profileQuery.data?.expense_sort_direction ?? defaultExpenseSort.expense_sort_direction,
   }
-  const sortedExpenses = sortExpenses(filteredExpenses, members, sort)
+  const sortedExpenses = sortExpenses(filteredExpenses, members, sort, currentUserId)
   const visibleExpenses = filtersActive ? sortedExpenses : sortedExpenses.slice(0, 10)
 
   const changeSort = (preference: ExpenseSortPreference) => {
@@ -134,7 +135,7 @@ export function Dashboard() {
           </Button>
         </div>
 
-        <BalanceCards expenses={expenses} currentUserId={user?.id ?? ''} />
+        <BalanceCards expenses={expenses} currentUserId={currentUserId} />
 
         <Card className="p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
@@ -174,6 +175,7 @@ export function Dashboard() {
             <ExpenseList
               expenses={visibleExpenses}
               members={members}
+              currentUserId={currentUserId}
               deleting={false}
               onEdit={editExpense}
               onDelete={setExpenseToDelete}
@@ -205,6 +207,11 @@ export function Dashboard() {
           householdId={householdId}
           members={members}
           expense={editingExpense}
+          onDelete={(expense) => {
+            setDialogOpen(false)
+            setEditingExpense(undefined)
+            setExpenseToDelete(expense)
+          }}
           defaultCurrency={profileQuery.data?.default_currency ?? 'USD'}
           onClose={() => {
             setDialogOpen(false)

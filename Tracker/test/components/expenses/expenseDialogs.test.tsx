@@ -41,6 +41,7 @@ describe('ExpenseDialog (new)', () => {
 
   it('starts with defaults: current user as payer, everyone participating, default currency', () => {
     renderDialog()
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'New expense' })).toBeInTheDocument()
     expect(screen.getByLabelText('Currency')).toHaveValue('USD')
     expect(screen.getByLabelText('Paid by')).toHaveValue(ME)
@@ -236,6 +237,26 @@ describe('ExpenseDialog amounts', () => {
 })
 
 describe('ExpenseDialog (edit)', () => {
+  it('requests deletion of the existing expense without saving', async () => {
+    const expense = makeExpense()
+    const onDelete = vi.fn()
+    renderDialog({ expense, onDelete })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(onDelete).toHaveBeenCalledWith(expense)
+    expect(svc.updateExpense).not.toHaveBeenCalled()
+    expect(svc.deleteExpense).not.toHaveBeenCalled()
+  })
+
+  it('disables deletion while saving changes', async () => {
+    svc.updateExpense.mockReturnValue(new Promise(() => {}))
+    const onDelete = vi.fn()
+    renderDialog({ expense: makeExpense(), onDelete })
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled()
+    expect(onDelete).not.toHaveBeenCalled()
+  })
+
   it('prefills from the expense', () => {
     renderDialog({ expense: makeExpense({ description: 'Weekly', paid_by: OTHER }) })
     expect(screen.getByRole('dialog', { name: 'Edit expense' })).toBeInTheDocument()

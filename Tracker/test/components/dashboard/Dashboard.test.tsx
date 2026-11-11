@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dashboard } from '../../../src/components/dashboard/Dashboard.tsx'
-import { defaultMembers, makeExpense, makeHousehold, makeProfile, OTHER } from '../../utils/factories.ts'
+import { defaultMembers, makeExpense, makeHousehold, makeProfile, makeUser, ME, OTHER } from '../../utils/factories.ts'
 import { renderWithProviders } from '../../utils/render.tsx'
 
 const expensesSvc = vi.hoisted(() => ({
@@ -54,6 +54,24 @@ const openExpenseFilters = async () => {
 }
 
 describe('Dashboard states', () => {
+  it.each([ME, OTHER])('shows the signed-in user %s their $240 share of a $480 equal split', async (userId) => {
+    expensesSvc.listExpenses.mockResolvedValue([
+      makeExpense({
+        amount_minor: 48000,
+        expense_splits: [
+          { user_id: ME, share_minor: 24000, percentage: null },
+          { user_id: OTHER, share_minor: 24000, percentage: null },
+        ],
+      }),
+    ])
+    renderWithProviders(<Dashboard />, { user: makeUser(userId) })
+    const expensesTable = await table()
+    const cells = within(within(expensesTable).getAllByRole('row')[1]).getAllByRole('cell')
+    expect(cells[3]).toHaveTextContent('$240.00')
+    expect(cells[4]).toHaveTextContent('$480.00')
+    expect(within(screen.getByRole('list', { name: 'Household expenses' })).getByText('$240.00')).toBeInTheDocument()
+  })
+
   it('shows a spinner while the household loads', () => {
     householdSvc.getMyHousehold.mockReturnValue(new Promise(() => {}))
     renderWithProviders(<Dashboard />)
@@ -325,6 +343,35 @@ describe('Dashboard actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete expense' }))
     expect(await screen.findByText('No expenses yet')).toBeInTheDocument()
     expect(expensesSvc.deleteExpense.mock.calls[0][0]).toBe('exp-1')
+  })
+
+  it.each(['mobile', 'desktop'])('deletes from the %s edit dialog only after confirmation', async (layout) => {
+    expensesSvc.listExpenses.mockResolvedValueOnce([makeExpense()]).mockResolvedValue([])
+    expensesSvc.deleteExpense.mockResolvedValue(undefined)
+    renderWithProviders(<Dashboard />)
+    const expensesTable = await table()
+    const container = layout === 'mobile' ? screen.getByRole('list', { name: 'Household expenses' }) : expensesTable
+    await userEvent.click(within(container).getByRole('button', { name: 'Edit Groceries' }))
+    const editDialog = screen.getByRole('dialog', { name: 'Edit expense' })
+    await userEvent.click(within(editDialog).getByRole('button', { name: 'Delete' }))
+    expect(screen.queryByRole('dialog', { name: 'Edit expense' })).not.toBeInTheDocument()
+    const confirmation = screen.getByRole('dialog', { name: 'Delete expense?' })
+    expect(expensesSvc.deleteExpense).not.toHaveBeenCalled()
+    await userEvent.click(within(confirmation).getByRole('button', { name: 'Delete expense' }))
+    expect(await screen.findByText('No expenses yet')).toBeInTheDocument()
+    expect(expensesSvc.deleteExpense.mock.calls[0][0]).toBe('exp-1')
+  })
+
+  it('can cancel deletion requested from the edit dialog', async () => {
+    expensesSvc.listExpenses.mockResolvedValue([makeExpense()])
+    renderWithProviders(<Dashboard />)
+    const expensesTable = await table()
+    await userEvent.click(within(expensesTable).getByRole('button', { name: 'Edit Groceries' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(expensesSvc.deleteExpense).not.toHaveBeenCalled()
+    expect(within(expensesTable).getByText('Groceries')).toBeInTheDocument()
   })
 
   it('opens household settings navigation and profile settings from the header', async () => {

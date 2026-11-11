@@ -14,10 +14,15 @@ export function nextExpenseSort(current: ExpenseSortPreference, field: ExpenseSo
 
 const textOrder = new Intl.Collator('en', { sensitivity: 'base' })
 
-export function sortExpenses(expenses: Expense[], members: HouseholdMember[], preference: ExpenseSortPreference) {
+export function userShareMinor(expense: Expense, userId: string): number | undefined {
+  return expense.expense_splits.find((split) => split.user_id === userId)?.share_minor
+}
+
+export function sortExpenses(expenses: Expense[], members: HouseholdMember[], preference: ExpenseSortPreference, currentUserId: string) {
   const names = new Map(members.map((member) => [member.user_id, member.profile.display_name]))
   const direction = preference.expense_sort_direction === 'asc' ? 1 : -1
   const amount = (expense: Expense) => expense.amount_minor / 10 ** currencyDigits(expense.currency)
+  const share = (expense: Expense) => (userShareMinor(expense, currentUserId) ?? 0) / 10 ** currencyDigits(expense.currency)
 
   return [...expenses].sort((first, second) => {
     let comparison: number
@@ -27,6 +32,9 @@ export function sortExpenses(expenses: Expense[], members: HouseholdMember[], pr
         break
       case 'payer':
         comparison = textOrder.compare(names.get(first.paid_by) ?? 'Member', names.get(second.paid_by) ?? 'Member')
+        break
+      case 'share':
+        comparison = share(first) - share(second)
         break
       case 'amount':
         comparison = amount(first) - amount(second)

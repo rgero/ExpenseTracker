@@ -21,6 +21,12 @@ describe('updateMyExpenseSort', () => {
     expect(fake.callArgs(query, 'select')?.[0]).toContain('expense_sort_direction')
   })
 
+  it('accepts the share column', async () => {
+    const sharePreference = { expense_sort_by: 'share', expense_sort_direction: 'asc' } as const
+    fake.queueTable('profiles', { data: { id: 'user-me', ...sharePreference } })
+    expect(await updateMyExpenseSort(sharePreference)).toEqual({ id: 'user-me', ...sharePreference })
+  })
+
   it('rejects invalid columns and directions', async () => {
     await expect(updateMyExpenseSort({ ...preference, expense_sort_by: 'actions' as never })).rejects.toThrow('valid')
     await expect(updateMyExpenseSort({ ...preference, expense_sort_direction: 'up' as never })).rejects.toThrow('valid')

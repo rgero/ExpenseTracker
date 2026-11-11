@@ -8,23 +8,44 @@ import {
   defaultExpenseSort,
   nextExpenseSort,
   sortExpenses,
+  userShareMinor,
 } from '../../../src/components/expenses/expenseUtils.ts'
 import { defaultMembers, makeExpense, ME, OTHER } from '../../utils/factories.ts'
 
 describe('expense sorting', () => {
   const expenses = [
-    makeExpense({ id: 'a', name: 'Zoo', paid_by: OTHER, expense_date: '2026-01-01', amount_minor: 900 }),
-    makeExpense({ id: 'b', name: 'apple', expense_date: '2026-02-01', amount_minor: 10000 }),
+    makeExpense({
+      id: 'a',
+      name: 'Zoo',
+      paid_by: OTHER,
+      expense_date: '2026-01-01',
+      amount_minor: 900,
+      expense_splits: [
+        { user_id: ME, share_minor: 800, percentage: null },
+        { user_id: OTHER, share_minor: 100, percentage: null },
+      ],
+    }),
+    makeExpense({
+      id: 'b',
+      name: 'apple',
+      expense_date: '2026-02-01',
+      amount_minor: 10000,
+      expense_splits: [
+        { user_id: ME, share_minor: 1000, percentage: null },
+        { user_id: OTHER, share_minor: 9000, percentage: null },
+      ],
+    }),
   ]
 
   it.each([
     ['name', ['b', 'a']],
     ['date', ['a', 'b']],
     ['payer', ['b', 'a']],
+    ['share', ['a', 'b']],
     ['amount', ['a', 'b']],
   ] as const)('sorts %s in both directions without mutating input', (field, expected) => {
     for (const direction of ['asc', 'desc'] as const) {
-      const sorted = sortExpenses(expenses, defaultMembers(), { expense_sort_by: field, expense_sort_direction: direction })
+      const sorted = sortExpenses(expenses, defaultMembers(), { expense_sort_by: field, expense_sort_direction: direction }, ME)
       expect(sorted.map((expense) => expense.id)).toEqual(direction === 'asc' ? expected : [...expected].reverse())
       expect(sorted).not.toBe(expenses)
       expect(expenses.map((expense) => expense.id)).toEqual(['a', 'b'])
@@ -37,8 +58,17 @@ describe('expense sorting', () => {
       makeExpense({ id: 'jpy', amount_minor: 500, currency: 'JPY' }),
       makeExpense({ id: 'kwd', amount_minor: 2000, currency: 'KWD' }),
     ]
-    expect(sortExpenses(mixed, [], { expense_sort_by: 'amount', expense_sort_direction: 'asc' }).map((expense) => expense.id))
+    expect(sortExpenses(mixed, [], { expense_sort_by: 'amount', expense_sort_direction: 'asc' }, ME).map((expense) => expense.id))
       .toEqual(['kwd', 'usd', 'jpy'])
+  })
+
+  it('sorts missing shares as zero when the user is not a participant', () => {
+    const mixed = [
+      makeExpense({ id: 'mine', expense_splits: [{ user_id: ME, share_minor: 2500, percentage: null }] }),
+      makeExpense({ id: 'not-mine', expense_splits: [{ user_id: OTHER, share_minor: 9000, percentage: null }] }),
+    ]
+    expect(sortExpenses(mixed, [], { expense_sort_by: 'share', expense_sort_direction: 'asc' }, ME).map((expense) => expense.id))
+      .toEqual(['not-mine', 'mine'])
   })
 
   it('compares names case-insensitively and uses deterministic date, creation and ID ties', () => {
@@ -49,16 +79,16 @@ describe('expense sorting', () => {
       makeExpense({ id: 'd', name: 'apple', expense_date: '2026-04-01' }),
     ]
     for (const direction of ['asc', 'desc'] as const) {
-      expect(sortExpenses(tied, [], { expense_sort_by: 'name', expense_sort_direction: direction }).map((expense) => expense.id))
+      expect(sortExpenses(tied, [], { expense_sort_by: 'name', expense_sort_direction: direction }, ME).map((expense) => expense.id))
         .toEqual(['d', 'c', 'a', 'b'])
     }
   })
 
   it('uses the displayed fallback for an unknown payer and supports empty input', () => {
     const missing = makeExpense({ id: 'missing', paid_by: 'unknown' })
-    expect(sortExpenses([expenses[0], missing], defaultMembers(), { expense_sort_by: 'payer', expense_sort_direction: 'asc' })[0].id)
+    expect(sortExpenses([expenses[0], missing], defaultMembers(), { expense_sort_by: 'payer', expense_sort_direction: 'asc' }, ME)[0].id)
       .toBe('missing')
-    expect(sortExpenses([], [], defaultExpenseSort)).toEqual([])
+    expect(sortExpenses([], [], defaultExpenseSort, ME)).toEqual([])
   })
 
   it('defaults to newest first, toggles the active field and starts a new field ascending', () => {
@@ -67,6 +97,16 @@ describe('expense sorting', () => {
     expect(ascending.expense_sort_direction).toBe('asc')
     expect(nextExpenseSort(ascending, 'date')).toEqual(defaultExpenseSort)
     expect(nextExpenseSort(defaultExpenseSort, 'amount')).toEqual({ expense_sort_by: 'amount', expense_sort_direction: 'asc' })
+  })
+})
+
+describe('userShareMinor', () => {
+  it('returns the share for a participant', () => {
+    expect(userShareMinor(makeExpense(), ME)).toBe(2500)
+  })
+
+  it('returns undefined for a non-participant', () => {
+    expect(userShareMinor(makeExpense({ expense_splits: [{ user_id: OTHER, share_minor: 5000, percentage: null }] }), ME)).toBeUndefined()
   })
 })
 

@@ -15,6 +15,7 @@ interface ExpenseDialogProps {
   defaultCurrency: string
   expense?: Expense
   onClose: () => void
+  onDelete?: (expense: Expense) => void
 }
 
 const DEFAULT_EXPENSE_DATE = new Date().toISOString().slice(0, 10)
@@ -63,6 +64,7 @@ export function ExpenseDialog({
   defaultCurrency,
   expense,
   onClose,
+  onDelete,
 }: ExpenseDialogProps) {
   const { user } = useAuth()
   const createMutation = useCreateExpense(householdId)
@@ -213,12 +215,17 @@ export function ExpenseDialog({
       onClose={isPending ? undefined : onClose}
       maxWidth="max-w-xl"
       actions={
-        <>
+        <div className="flex w-full flex-wrap justify-end gap-2">
+          {expense && onDelete && (
+            <Button tone="error" className="mr-auto" disabled={isPending} onClick={() => onDelete(expense)}>
+              Delete
+            </Button>
+          )}
           <Button onClick={onClose} disabled={isPending}>Cancel</Button>
           <Button type="submit" variant="contained" disabled={isPending}>
             {isPending ? 'Saving…' : expense ? 'Save changes' : 'Save expense'}
           </Button>
-        </>
+        </div>
       }
     >
       <TextField

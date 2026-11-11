@@ -1,11 +1,12 @@
 import type { Expense, ExpenseSortPreference, HouseholdMember } from '../../services/types.ts'
 import { ExpenseActions } from './ExpenseActions.tsx'
-import { defaultExpenseSort, formatMinor, nextExpenseSort } from './expenseUtils.ts'
+import { defaultExpenseSort, formatMinor, nextExpenseSort, userShareMinor } from './expenseUtils.ts'
 import { BackIcon, SortIcon } from '../ui/Icons.tsx'
 
 interface ExpenseListProps {
   expenses: Expense[]
   members: HouseholdMember[]
+  currentUserId: string
   deleting: boolean
   onEdit: (expense: Expense) => void
   onDelete: (expense: Expense) => void
@@ -18,6 +19,7 @@ const columns = [
   { field: 'name', label: 'Expense' },
   { field: 'date', label: 'Date' },
   { field: 'payer', label: 'Paid by' },
+  { field: 'share', label: 'Your share' },
   { field: 'amount', label: 'Amount' },
 ] as const
 
@@ -28,9 +30,13 @@ const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateSt
 
 const muted = 'text-neutral-600 dark:text-neutral-400'
 
-export function ExpenseList({ expenses, members, deleting, onEdit, onDelete, sort = defaultExpenseSort, onSortChange, sortDisabled = false }: ExpenseListProps) {
+export function ExpenseList({ expenses, members, currentUserId, deleting, onEdit, onDelete, sort = defaultExpenseSort, onSortChange, sortDisabled = false }: ExpenseListProps) {
   const payerName = (expense: Expense) =>
     members.find((member) => member.user_id === expense.paid_by)?.profile.display_name ?? 'Member'
+  const shareLabel = (expense: Expense) => {
+    const share = userShareMinor(expense, currentUserId)
+    return share === undefined ? '-' : formatMinor(share, expense.currency)
+  }
   const disabled = sortDisabled || !onSortChange
   const reverseLabel = `Sort ${sort.expense_sort_direction === 'asc' ? 'descending' : 'ascending'}`
   const arrowClass = `size-4 shrink-0 ${sort.expense_sort_direction === 'asc' ? 'rotate-90' : '-rotate-90'}`
@@ -65,21 +71,30 @@ export function ExpenseList({ expenses, members, deleting, onEdit, onDelete, sor
         {expenses.map((expense) => (
           <li
             key={expense.id}
-            className="py-4 break-words first:pt-0 last:pb-0 not-last:border-b not-last:border-black/15 dark:not-last:border-white/15"
+            className="relative py-4 break-words first:pt-0 last:pb-0 not-last:border-b not-last:border-black/15 dark:not-last:border-white/15"
           >
+            <button
+              type="button"
+              aria-label={`Edit ${expense.name}`}
+              aria-haspopup="dialog"
+              onClick={() => onEdit(expense)}
+              className="absolute inset-0 w-full touch-pan-y rounded-sm focus-visible:outline-2 focus-visible:outline-emerald-600 active:bg-black/5 dark:active:bg-white/10"
+            />
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,auto)] gap-4">
               <div className="min-w-0">
                 <p className="font-semibold">{expense.name}</p>
                 <span className={`text-xs ${muted}`}>{participantLabel(expense)}</span>
               </div>
-              <p className="text-right font-bold">{formatMinor(expense.amount_minor, expense.currency)}</p>
-            </div>
-            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <div className={`min-w-0 text-sm ${muted}`}>
-                <p>{formatDate(expense.expense_date)}</p>
-                <p>Paid by {payerName(expense)}</p>
+              <div className="text-right tabular-nums">
+                <p className="font-bold">{formatMinor(expense.amount_minor, expense.currency)}</p>
+                <p className={`text-sm ${muted}`}>
+                  <span className="sr-only">Your share: </span>{shareLabel(expense)}
+                </p>
               </div>
-              <ExpenseActions expense={expense} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />
+            </div>
+            <div className={`mt-2 min-w-0 text-sm ${muted}`}>
+              <p>{formatDate(expense.expense_date)}</p>
+              <p>Paid by {payerName(expense)}</p>
             </div>
           </li>
         ))}
@@ -94,7 +109,7 @@ export function ExpenseList({ expenses, members, deleting, onEdit, onDelete, sor
                 const next = nextExpenseSort(sort, field)
                 const title = `Sort by ${label} ${next.expense_sort_direction === 'asc' ? 'ascending' : 'descending'}`
                 return (
-                  <th key={field} scope="col" aria-sort={active ? (sort.expense_sort_direction === 'asc' ? 'ascending' : 'descending') : undefined} className={`p-2 font-medium ${field === 'amount' ? 'text-right' : ''}`}>
+                  <th key={field} scope="col" aria-sort={active ? (sort.expense_sort_direction === 'asc' ? 'ascending' : 'descending') : undefined} className={`p-2 font-medium ${field === 'amount' || field === 'share' ? 'text-right' : ''}`}>
                     <button
                       type="button"
                       title={title}
@@ -121,6 +136,7 @@ export function ExpenseList({ expenses, members, deleting, onEdit, onDelete, sor
                 </td>
                 <td className="p-2">{formatDate(expense.expense_date)}</td>
                 <td className="p-2">{payerName(expense)}</td>
+                <td className="p-2 text-right">{shareLabel(expense)}</td>
                 <td className="p-2 text-right">{formatMinor(expense.amount_minor, expense.currency)}</td>
                 <td className="p-2 text-right">
                   <ExpenseActions expense={expense} deleting={deleting} onEdit={onEdit} onDelete={onDelete} />

@@ -1,6 +1,6 @@
 export type HouseholdRole = 'admin' | 'member'
 export type ThemeMode = 'light' | 'dark'
-export type ExpenseSortField = 'name' | 'date' | 'payer' | 'amount'
+export type ExpenseSortField = 'name' | 'date' | 'payer' | 'share' | 'amount'
 export type SortDirection = 'asc' | 'desc'
 
 export interface ExpenseSortPreference {

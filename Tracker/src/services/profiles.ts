@@ -58,7 +58,7 @@ export async function updateMyProfile(input: ProfileInput): Promise<Profile> {
 }
 
 export async function updateMyExpenseSort(input: ExpenseSortPreference, expectedUserId?: string): Promise<Profile> {
-  if (!['name', 'date', 'payer', 'amount'].includes(input.expense_sort_by)
+  if (!['name', 'date', 'payer', 'share', 'amount'].includes(input.expense_sort_by)
     || !['asc', 'desc'].includes(input.expense_sort_direction)) {
     throw new Error('Choose a valid expense sort column and direction.')
   }
