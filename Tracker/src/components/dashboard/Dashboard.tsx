@@ -1,17 +1,17 @@
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../../context/AuthStore.ts'
 import { AppHeader } from '../header/AppHeader.tsx'
-import { useMyProfile } from '../profile/hooks/useProfile.ts'
+import { useMyProfile, useUpdateMyExpenseSort } from '../profile/hooks/useProfile.ts'
 import { useExpenses } from '../expenses/hooks/useExpenses.ts'
 import { ExpenseDialog } from '../expenses/ExpenseDialog.tsx'
 import { DeleteExpenseDialog } from '../expenses/DeleteExpenseDialog.tsx'
 import { ExpenseFiltersDialog } from '../expenses/ExpenseFiltersDialog.tsx'
 import { ExpenseList } from '../expenses/ExpenseList.tsx'
-import {emptyFilters, filterExpenses, hasActiveFilters, type ExpenseFilterValues} from '../expenses/expenseUtils.ts'
+import {defaultExpenseSort, emptyFilters, filterExpenses, hasActiveFilters, sortExpenses, type ExpenseFilterValues} from '../expenses/expenseUtils.ts'
 import { HouseholdSetup } from '../households/HouseholdSetup.tsx'
 import { HouseholdInvite } from '../households/HouseholdInvite.tsx'
 import {useHouseholdMembers, useMyHousehold} from '../households/hooks/useHousehold.ts'
-import type { Expense } from '../../services/types.ts'
+import type { Expense, ExpenseSortPreference } from '../../services/types.ts'
 import { Alert } from '../ui/Alert.tsx'
 import { Button } from '../ui/Button.tsx'
 import { Card } from '../ui/Card.tsx'
@@ -34,6 +34,8 @@ function PageShell({ children }: { children?: ReactNode }) {
 export function Dashboard() {
   const { user } = useAuth()
   const profileQuery = useMyProfile()
+  const sortMutation = useUpdateMyExpenseSort()
+  const [sortOverride, setSortOverride] = useState<{ userId: string; preference: ExpenseSortPreference; failed: boolean }>()
   const householdQuery = useMyHousehold()
   const household = householdQuery.data
   const householdId = household?.household.id
@@ -83,7 +85,23 @@ export function Dashboard() {
   const members = membersQuery.data ?? []
   const filtersActive = hasActiveFilters(filters)
   const filteredExpenses = filterExpenses(expenses, filters)
-  const visibleExpenses = filtersActive ? filteredExpenses : filteredExpenses.slice(0, 10)
+  const localSort = sortOverride?.userId === user?.id ? sortOverride : undefined
+  const sort: ExpenseSortPreference = localSort?.preference ?? {
+    expense_sort_by: profileQuery.data?.expense_sort_by ?? defaultExpenseSort.expense_sort_by,
+    expense_sort_direction: profileQuery.data?.expense_sort_direction ?? defaultExpenseSort.expense_sort_direction,
+  }
+  const sortedExpenses = sortExpenses(filteredExpenses, members, sort)
+  const visibleExpenses = filtersActive ? sortedExpenses : sortedExpenses.slice(0, 10)
+
+  const changeSort = (preference: ExpenseSortPreference) => {
+    if (!user || !profileQuery.data) return
+    const pending = { userId: user.id, preference, failed: false }
+    setSortOverride(pending)
+    sortMutation.mutate(preference, {
+      onSuccess: () => setSortOverride((current) => current === pending ? undefined : current),
+      onError: () => setSortOverride((current) => current === pending ? { ...pending, failed: true } : current),
+    })
+  }
 
   const editExpense = (expense: Expense) => {
     setEditingExpense(expense)
@@ -121,7 +139,7 @@ export function Dashboard() {
         <Card className="p-4 sm:p-6">
           <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="m-0 text-xl font-bold">
-              {filtersActive ? 'Matching expenses' : 'Recent expenses'}
+              {filtersActive ? 'Matching expenses' : 'Expenses'}
             </h2>
             <button
               type="button"
@@ -135,6 +153,13 @@ export function Dashboard() {
               <FilterIcon />
             </button>
           </div>
+          {profileQuery.error && <Alert severity="error" className="mb-4">Unable to load sorting preferences: {profileQuery.error.message}</Alert>}
+          {localSort?.failed && (
+            <Alert severity="error" className="mb-4">
+              Sorting preference could not be saved. Your current order is only shown on this device.
+              <Button onClick={() => changeSort(localSort.preference)}>Retry saving</Button>
+            </Alert>
+          )}
           {expensesQuery.isLoading ? (
             <Spinner />
           ) : expensesQuery.error ? (
@@ -152,6 +177,9 @@ export function Dashboard() {
               deleting={false}
               onEdit={editExpense}
               onDelete={setExpenseToDelete}
+              sort={sort}
+              onSortChange={changeSort}
+              sortDisabled={!profileQuery.data || profileQuery.isLoading}
             />
           )}
         </Card>

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Dashboard } from '../../../src/components/dashboard/Dashboard.tsx'
@@ -22,7 +22,7 @@ const householdSvc = vi.hoisted(() => ({
   regenerateJoinCode: vi.fn(),
   updateHousehold: vi.fn(),
 }))
-const profileSvc = vi.hoisted(() => ({ getMyProfile: vi.fn(), updateMyProfile: vi.fn() }))
+const profileSvc = vi.hoisted(() => ({ getMyProfile: vi.fn(), updateMyProfile: vi.fn(), updateMyExpenseSort: vi.fn() }))
 vi.mock('../../../src/services/expenses.ts', () => expensesSvc)
 vi.mock('../../../src/services/households.ts', () => householdSvc)
 vi.mock('../../../src/services/profiles.ts', () => profileSvc)
@@ -41,10 +41,13 @@ beforeEach(() => {
   householdSvc.getMyHousehold.mockResolvedValue(makeHousehold())
   householdSvc.listHouseholdMembers.mockResolvedValue(defaultMembers())
   profileSvc.getMyProfile.mockResolvedValue(makeProfile())
+  profileSvc.updateMyExpenseSort.mockImplementation(async (preference) => makeProfile(preference))
   expensesSvc.listExpenses.mockResolvedValue([])
 })
 
-const table = () => screen.findByRole('table', { name: 'Recent household expenses' })
+const table = () => screen.findByRole('table', { name: 'Household expenses' })
+const rowNames = () => within(screen.getByRole('table')).getAllByRole('row').slice(1)
+  .map((row) => within(row).getAllByRole('cell')[0].querySelector('p')?.textContent)
 const openExpenseFilters = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Filter expenses' }))
   return screen.findByRole('dialog', { name: 'Expense filters' })
@@ -91,7 +94,7 @@ describe('Dashboard states', () => {
 
   it('opens filters in a dialog from the expense heading', async () => {
     renderWithProviders(<Dashboard />)
-    await screen.findByRole('heading', { name: 'Recent expenses' })
+    await screen.findByRole('heading', { name: 'Expenses' })
     const dialog = await openExpenseFilters()
     expect(within(dialog).getByLabelText('Search expenses')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Filter expenses' })).toHaveAttribute('aria-expanded', 'true')
@@ -118,7 +121,7 @@ describe('Dashboard expense list', () => {
     expensesSvc.listExpenses.mockResolvedValue([makeExpense()])
     renderWithProviders(<Dashboard />)
     expect(await within(await table()).findByText('Groceries')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Recent expenses' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Expenses' })).toBeInTheDocument()
     expect(screen.getByText('Owed to you').closest('div')).toHaveTextContent('25.00')
   })
 
@@ -172,6 +175,100 @@ describe('Dashboard expense list', () => {
     expect(screen.getByText('No expenses match your filters')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
     expect(await table()).toBeInTheDocument()
+  })
+})
+
+describe('Dashboard sorting', () => {
+  it('sorts the entire history before taking ten and keeps filtered matches uncapped', async () => {
+    expensesSvc.listExpenses.mockResolvedValue(manyExpenses(12).map((expense, index) => ({
+      ...expense,
+      amount_minor: (12 - index) * 100,
+    })))
+    renderWithProviders(<Dashboard />)
+    await table()
+    expect(rowNames()[0]).toBe('Expense 11')
+    expect(rowNames()).not.toContain('Expense 00')
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Amount ascending' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Amount descending' }))
+    expect(rowNames()[0]).toBe('Expense 00')
+    expect(rowNames()).toHaveLength(10)
+    expect(within(screen.getByRole('list', { name: 'Household expenses' })).getAllByRole('listitem')[0]).toHaveTextContent('Expense 00')
+    await openExpenseFilters()
+    await userEvent.type(screen.getByLabelText('Search expenses'), 'expense')
+    expect(rowNames()).toHaveLength(12)
+    expect(rowNames()[0]).toBe('Expense 00')
+  })
+
+  it('applies a saved preference after loading and restores it in a fresh session', async () => {
+    let saved = makeProfile({ expense_sort_by: 'name', expense_sort_direction: 'asc' })
+    profileSvc.getMyProfile.mockImplementation(async () => saved)
+    profileSvc.updateMyExpenseSort.mockImplementation(async (preference) => {
+      saved = makeProfile(preference)
+      return saved
+    })
+    expensesSvc.listExpenses.mockResolvedValue([
+      makeExpense({ id: 'z', name: 'Zoo' }),
+      makeExpense({ id: 'a', name: 'Apple' }),
+    ])
+    const firstSession = renderWithProviders(<Dashboard />)
+    await table()
+    await waitFor(() => expect(rowNames()).toEqual(['Apple', 'Zoo']))
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Expense descending' }))
+    await waitFor(() => expect(saved.expense_sort_direction).toBe('desc'))
+    firstSession.unmount()
+    renderWithProviders(<Dashboard />)
+    await table()
+    await waitFor(() => expect(rowNames()).toEqual(['Zoo', 'Apple']))
+    expect(screen.getByRole('columnheader', { name: 'Expense' })).toHaveAttribute('aria-sort', 'descending')
+  })
+
+  it('waits for the saved preference instead of overwriting it with the default', async () => {
+    let loadProfile!: (profile: ReturnType<typeof makeProfile>) => void
+    profileSvc.getMyProfile.mockReturnValue(new Promise((resolve) => { loadProfile = resolve }))
+    expensesSvc.listExpenses.mockResolvedValue([makeExpense()])
+    renderWithProviders(<Dashboard />)
+    await table()
+    expect(screen.getByRole('button', { name: 'Sort by Date ascending' })).toBeDisabled()
+    await act(async () => { loadProfile(makeProfile({ expense_sort_by: 'payer', expense_sort_direction: 'asc' })) })
+    await waitFor(() => expect(screen.getByRole('columnheader', { name: 'Paid by' })).toHaveAttribute('aria-sort', 'ascending'))
+    expect(profileSvc.updateMyExpenseSort).not.toHaveBeenCalled()
+  })
+
+  it('keeps unsaved local order and retries the latest preference after a failure', async () => {
+    profileSvc.updateMyExpenseSort.mockRejectedValueOnce(new Error('offline'))
+    expensesSvc.listExpenses.mockResolvedValue([
+      makeExpense({ id: 'z', name: 'Zoo' }),
+      makeExpense({ id: 'a', name: 'Apple' }),
+    ])
+    renderWithProviders(<Dashboard />)
+    await table()
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Expense ascending' }))
+    expect(await screen.findByText(/Sorting preference could not be saved/)).toBeInTheDocument()
+    expect(rowNames()).toEqual(['Apple', 'Zoo'])
+    await userEvent.click(screen.getByRole('button', { name: 'Retry saving' }))
+    await waitFor(() => expect(screen.queryByText(/Sorting preference could not be saved/)).not.toBeInTheDocument())
+    expect(profileSvc.updateMyExpenseSort).toHaveBeenLastCalledWith({ expense_sort_by: 'name', expense_sort_direction: 'asc' }, 'user-me')
+    expect(rowNames()).toEqual(['Apple', 'Zoo'])
+  })
+
+  it('keeps the latest rapid click visible and saves it after an earlier queued failure', async () => {
+    let failFirst!: (error: Error) => void
+    profileSvc.updateMyExpenseSort.mockReturnValueOnce(new Promise((_, reject) => { failFirst = reject }))
+    expensesSvc.listExpenses.mockResolvedValue([
+      makeExpense({ id: 'z', name: 'Zoo' }),
+      makeExpense({ id: 'a', name: 'Apple' }),
+    ])
+    renderWithProviders(<Dashboard />)
+    await table()
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Expense ascending' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Expense descending' }))
+    expect(rowNames()).toEqual(['Zoo', 'Apple'])
+    expect(profileSvc.updateMyExpenseSort).toHaveBeenCalledTimes(1)
+    await act(async () => { failFirst(new Error('offline')) })
+    await waitFor(() => expect(profileSvc.updateMyExpenseSort).toHaveBeenCalledTimes(2))
+    expect(profileSvc.updateMyExpenseSort).toHaveBeenLastCalledWith({ expense_sort_by: 'name', expense_sort_direction: 'desc' }, 'user-me')
+    expect(rowNames()).toEqual(['Zoo', 'Apple'])
+    expect(screen.queryByText(/Sorting preference could not be saved/)).not.toBeInTheDocument()
   })
 })
 

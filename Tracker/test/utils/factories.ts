@@ -13,6 +13,8 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     display_name: 'Me',
     default_currency: 'USD',
     theme_mode: 'light',
+    expense_sort_by: 'date',
+    expense_sort_direction: 'desc',
     email: 'me@example.com',
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',

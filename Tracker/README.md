@@ -27,6 +27,8 @@ A React, TypeScript, Tailwind CSS, Supabase, and TanStack Query application for 
 
 The app only uses the publishable/anon key in the browser. Never put a Supabase service-role key in a `VITE_` variable. Database reads are constrained by row-level security, and writes use authenticated database functions.
 
+Before deploying the sortable expense list, apply `supabase/migrations/20261111000000_profile_expense_sort.sql`. It adds per-user sort column and direction preferences, defaulting existing and new profiles to Date descending. Apply this migration before the frontend update because profile queries select these columns. Existing profile row-level security continues to limit preference updates to the signed-in user.
+
 ## Run locally
 
 ```powershell
@@ -77,7 +79,8 @@ The `Dockerfile` builds the app and serves `dist/` with `serve` on port 8475; `s
 - Users can edit their display name and default currency in Profile settings. The default currency only prefills new expenses; existing expenses keep their saved currencies.
 - Profile settings also includes a Dark mode switch. Save settings to apply the mode throughout the app and store it on your Supabase profile for future sessions and other devices. Existing and new profiles default to light mode; before a profile loads and while signed out, the app follows the device color scheme.
 - Each expense stores integer minor units and its own three-letter currency code. Balances are shown separately by currency; no currency conversion is performed.
-- Recent expenses show the latest 10. Search by name or description and filter by payer and date range to see every match; balances always cover all expenses.
+- Expenses show the first 10 in the selected order, defaulting to the latest 10. Click Expense, Date, Paid by, or Amount to sort; click the active header again to reverse direction. Phones have a column selector and direction button. Changing columns starts ascending. Sorting is saved automatically to your profile and restored on other devices when the profile loads; failed saves show a retry option.
+- Sorting applies to all matching expenses before the ten-item limit. Search by name or description and filter by payer and date range to see every match without that limit; balances always cover all expenses. Amount sorting compares numeric currency units using each currency's decimal precision, without exchange-rate conversion.
 - Expenses use stacked cards on phones (below 640px) and a table on larger screens. Both layouts show the same details and edit/delete controls.
 - Deleting an expense requires confirmation in an app dialog. Failed deletions keep the dialog open with an error so you can retry or cancel.
 - Splits may be equal or explicit percentages totaling 100%. The database allocates any minor-unit remainder deterministically.

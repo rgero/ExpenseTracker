@@ -1,4 +1,45 @@
-import type { Expense } from '../../services/types.ts'
+import type { Expense, ExpenseSortField, ExpenseSortPreference, HouseholdMember } from '../../services/types.ts'
+
+export const defaultExpenseSort: ExpenseSortPreference = {
+  expense_sort_by: 'date',
+  expense_sort_direction: 'desc',
+}
+
+export function nextExpenseSort(current: ExpenseSortPreference, field: ExpenseSortField): ExpenseSortPreference {
+  return {
+    expense_sort_by: field,
+    expense_sort_direction: current.expense_sort_by === field && current.expense_sort_direction === 'asc' ? 'desc' : 'asc',
+  }
+}
+
+const textOrder = new Intl.Collator('en', { sensitivity: 'base' })
+
+export function sortExpenses(expenses: Expense[], members: HouseholdMember[], preference: ExpenseSortPreference) {
+  const names = new Map(members.map((member) => [member.user_id, member.profile.display_name]))
+  const direction = preference.expense_sort_direction === 'asc' ? 1 : -1
+  const amount = (expense: Expense) => expense.amount_minor / 10 ** currencyDigits(expense.currency)
+
+  return [...expenses].sort((first, second) => {
+    let comparison: number
+    switch (preference.expense_sort_by) {
+      case 'name':
+        comparison = textOrder.compare(first.name, second.name)
+        break
+      case 'payer':
+        comparison = textOrder.compare(names.get(first.paid_by) ?? 'Member', names.get(second.paid_by) ?? 'Member')
+        break
+      case 'amount':
+        comparison = amount(first) - amount(second)
+        break
+      default:
+        comparison = first.expense_date.localeCompare(second.expense_date)
+    }
+    return comparison * direction
+      || second.expense_date.localeCompare(first.expense_date)
+      || second.created_at.localeCompare(first.created_at)
+      || first.id.localeCompare(second.id)
+  })
+}
 
 export interface ExpenseFilterValues {
   search: string

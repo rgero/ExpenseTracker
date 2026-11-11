@@ -1,5 +1,12 @@
 export type HouseholdRole = 'admin' | 'member'
 export type ThemeMode = 'light' | 'dark'
+export type ExpenseSortField = 'name' | 'date' | 'payer' | 'amount'
+export type SortDirection = 'asc' | 'desc'
+
+export interface ExpenseSortPreference {
+  expense_sort_by: ExpenseSortField
+  expense_sort_direction: SortDirection
+}
 
 export interface Household extends Record<string, unknown> {
   id: string
@@ -23,6 +30,8 @@ export interface Profile extends Record<string, unknown> {
   display_name: string
   default_currency: string
   theme_mode: ThemeMode
+  expense_sort_by: ExpenseSortField
+  expense_sort_direction: SortDirection
   email: string | null
   created_at: string
   updated_at: string

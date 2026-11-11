@@ -1,6 +1,7 @@
-import type { Expense, HouseholdMember } from '../../services/types.ts'
+import type { Expense, ExpenseSortPreference, HouseholdMember } from '../../services/types.ts'
 import { ExpenseActions } from './ExpenseActions.tsx'
-import { formatMinor } from './expenseUtils.ts'
+import { defaultExpenseSort, formatMinor, nextExpenseSort } from './expenseUtils.ts'
+import { BackIcon, SortIcon } from '../ui/Icons.tsx'
 
 interface ExpenseListProps {
   expenses: Expense[]
@@ -8,7 +9,17 @@ interface ExpenseListProps {
   deleting: boolean
   onEdit: (expense: Expense) => void
   onDelete: (expense: Expense) => void
+  sort?: ExpenseSortPreference
+  onSortChange?: (preference: ExpenseSortPreference) => void
+  sortDisabled?: boolean
 }
+
+const columns = [
+  { field: 'name', label: 'Expense' },
+  { field: 'date', label: 'Date' },
+  { field: 'payer', label: 'Paid by' },
+  { field: 'amount', label: 'Amount' },
+] as const
 
 const participantLabel = (expense: Expense) =>
   `${expense.expense_splits.length} participant${expense.expense_splits.length === 1 ? '' : 's'}`
@@ -17,13 +28,40 @@ const formatDate = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateSt
 
 const muted = 'text-neutral-600 dark:text-neutral-400'
 
-export function ExpenseList({ expenses, members, deleting, onEdit, onDelete }: ExpenseListProps) {
+export function ExpenseList({ expenses, members, deleting, onEdit, onDelete, sort = defaultExpenseSort, onSortChange, sortDisabled = false }: ExpenseListProps) {
   const payerName = (expense: Expense) =>
     members.find((member) => member.user_id === expense.paid_by)?.profile.display_name ?? 'Member'
+  const disabled = sortDisabled || !onSortChange
+  const reverseLabel = `Sort ${sort.expense_sort_direction === 'asc' ? 'descending' : 'ascending'}`
+  const arrowClass = `size-4 shrink-0 ${sort.expense_sort_direction === 'asc' ? 'rotate-90' : '-rotate-90'}`
 
   return (
     <>
-      <ul aria-label="Recent household expenses" className="m-0 list-none p-0 sm:hidden">
+      <div className="mb-4 flex items-center gap-2 sm:hidden">
+        <select
+          aria-label="Sort expenses by"
+          value={sort.expense_sort_by}
+          disabled={disabled}
+          onChange={(event) => {
+            const column = columns.find(({ field }) => field === event.target.value)
+            if (column && column.field !== sort.expense_sort_by) onSortChange?.(nextExpenseSort(sort, column.field))
+          }}
+          className="h-[42px] min-w-0 flex-1 rounded-md border border-black/20 bg-transparent px-3 text-sm disabled:opacity-50 dark:border-white/20 dark:bg-neutral-900"
+        >
+          {columns.map(({ field, label }) => <option key={field} value={field}>{label}</option>)}
+        </select>
+        <button
+          type="button"
+          title={reverseLabel}
+          aria-label={reverseLabel}
+          disabled={disabled}
+          onClick={() => onSortChange?.(nextExpenseSort(sort, sort.expense_sort_by))}
+          className="inline-flex size-[42px] shrink-0 items-center justify-center rounded-md hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:hover:bg-white/10"
+        >
+          <BackIcon className={arrowClass} />
+        </button>
+      </div>
+      <ul aria-label="Household expenses" className="m-0 list-none p-0 sm:hidden">
         {expenses.map((expense) => (
           <li
             key={expense.id}
@@ -48,13 +86,29 @@ export function ExpenseList({ expenses, members, deleting, onEdit, onDelete }: E
       </ul>
 
       <div className="hidden overflow-x-auto sm:block">
-        <table aria-label="Recent household expenses" className="w-full text-sm">
+        <table aria-label="Household expenses" className="w-full text-sm">
           <thead>
             <tr className="border-b border-black/15 text-left dark:border-white/15">
-              <th className="p-2 font-medium">Expense</th>
-              <th className="p-2 font-medium">Date</th>
-              <th className="p-2 font-medium">Paid by</th>
-              <th className="p-2 text-right font-medium">Amount</th>
+              {columns.map(({ field, label }) => {
+                const active = sort.expense_sort_by === field
+                const next = nextExpenseSort(sort, field)
+                const title = `Sort by ${label} ${next.expense_sort_direction === 'asc' ? 'ascending' : 'descending'}`
+                return (
+                  <th key={field} scope="col" aria-sort={active ? (sort.expense_sort_direction === 'asc' ? 'ascending' : 'descending') : undefined} className={`p-2 font-medium ${field === 'amount' ? 'text-right' : ''}`}>
+                    <button
+                      type="button"
+                      title={title}
+                      aria-label={title}
+                      disabled={disabled}
+                      onClick={() => onSortChange?.(next)}
+                      className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-sm hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-emerald-600 disabled:opacity-50 dark:hover:text-emerald-400"
+                    >
+                      {label}
+                      {active ? <BackIcon className={arrowClass} /> : <SortIcon className="size-4 shrink-0 opacity-40" />}
+                    </button>
+                  </th>
+                )
+              })}
               <th className="p-2 text-right font-medium">Actions</th>
             </tr>
           </thead>

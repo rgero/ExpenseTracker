@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { getMyProfile, updateMyProfile } from '../../src/services/profiles.ts'
+import { getMyProfile, updateMyExpenseSort, updateMyProfile } from '../../src/services/profiles.ts'
 import { createFakeSupabase } from '../utils/supabaseMock.ts'
 
 const fake = createFakeSupabase()
@@ -8,6 +8,41 @@ vi.mock('../../src/services/supabase.ts', () => ({
 }))
 
 const valid = { display_name: ' Ann ', default_currency: 'cad', theme_mode: 'dark' as const }
+
+describe('updateMyExpenseSort', () => {
+  const preference = { expense_sort_by: 'amount', expense_sort_direction: 'desc' } as const
+
+  it('updates only sorting fields on the current user profile', async () => {
+    fake.queueTable('profiles', { data: { id: 'user-me', ...preference } })
+    expect(await updateMyExpenseSort(preference)).toEqual({ id: 'user-me', ...preference })
+    const [query] = fake.queriesFor('profiles')
+    expect(fake.callArgs(query, 'update')).toEqual([preference])
+    expect(fake.callArgs(query, 'eq')).toEqual(['id', 'user-me'])
+    expect(fake.callArgs(query, 'select')?.[0]).toContain('expense_sort_direction')
+  })
+
+  it('rejects invalid columns and directions', async () => {
+    await expect(updateMyExpenseSort({ ...preference, expense_sort_by: 'actions' as never })).rejects.toThrow('valid')
+    await expect(updateMyExpenseSort({ ...preference, expense_sort_direction: 'up' as never })).rejects.toThrow('valid')
+    expect(fake.client.from).not.toHaveBeenCalled()
+  })
+
+  it('requires authentication and surfaces auth and database errors', async () => {
+    fake.setUser(null)
+    await expect(updateMyExpenseSort(preference)).rejects.toThrow('Sign in')
+    fake.setUserError(new Error('auth down'))
+    await expect(updateMyExpenseSort(preference)).rejects.toThrow('auth down')
+    fake.setUserError(null)
+    fake.setUser({ id: 'user-me' })
+    fake.queueTable('profiles', { error: new Error('save failed') })
+    await expect(updateMyExpenseSort(preference)).rejects.toThrow('save failed')
+  })
+
+  it('does not save a queued preference into a different account', async () => {
+    await expect(updateMyExpenseSort(preference, 'previous-user')).rejects.toThrow('account changed')
+    expect(fake.client.from).not.toHaveBeenCalled()
+  })
+})
 
 beforeEach(() => {
   fake.client.from.mockClear()

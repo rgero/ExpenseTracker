@@ -1,5 +1,7 @@
 import { getSupabaseClient } from './supabase.ts'
-import type { Profile, ThemeMode } from './types.ts'
+import type { ExpenseSortPreference, Profile, ThemeMode } from './types.ts'
+
+const profileColumns = 'id, display_name, default_currency, theme_mode, expense_sort_by, expense_sort_direction, email, created_at, updated_at'
 
 export interface ProfileInput {
   display_name: string
@@ -15,7 +17,7 @@ export async function getMyProfile(): Promise<Profile> {
 
   const { data, error } = await client
     .from('profiles')
-    .select('id, display_name, default_currency, theme_mode, email, created_at, updated_at')
+    .select(profileColumns)
     .eq('id', userData.user.id)
     .single()
   if (error) throw error
@@ -49,7 +51,28 @@ export async function updateMyProfile(input: ProfileInput): Promise<Profile> {
     .from('profiles')
     .update({ display_name: displayName, default_currency: currency, theme_mode: input.theme_mode })
     .eq('id', userData.user.id)
-    .select('id, display_name, default_currency, theme_mode, email, created_at, updated_at')
+    .select(profileColumns)
+    .single()
+  if (error) throw error
+  return data as Profile
+}
+
+export async function updateMyExpenseSort(input: ExpenseSortPreference, expectedUserId?: string): Promise<Profile> {
+  if (!['name', 'date', 'payer', 'amount'].includes(input.expense_sort_by)
+    || !['asc', 'desc'].includes(input.expense_sort_direction)) {
+    throw new Error('Choose a valid expense sort column and direction.')
+  }
+  const client = getSupabaseClient()
+  const { data: userData, error: userError } = await client.auth.getUser()
+  if (userError) throw userError
+  if (!userData.user) throw new Error('Sign in to update your sorting preference.')
+  if (expectedUserId && userData.user.id !== expectedUserId) throw new Error('Your account changed. Please try again.')
+
+  const { data, error } = await client
+    .from('profiles')
+    .update({ expense_sort_by: input.expense_sort_by, expense_sort_direction: input.expense_sort_direction })
+    .eq('id', userData.user.id)
+    .select(profileColumns)
     .single()
   if (error) throw error
   return data as Profile

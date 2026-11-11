@@ -61,3 +61,6 @@ export const ClearIcon = (p: SVGProps<SVGSVGElement>) => (
 export const FilterIcon = (p: SVGProps<SVGSVGElement>) => (
   <Icon {...p}><path d="M4 5h16l-6.5 7.5v5L10.5 19v-6.5L4 5Z" /></Icon>
 )
+export const SortIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Icon {...p}><path d="M8 3v18M4 7l4-4 4 4M16 21V3M12 17l4 4 4-4" /></Icon>
+)

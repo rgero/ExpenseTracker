@@ -8,6 +8,7 @@ import { ExpenseList } from '../../../src/components/expenses/ExpenseList.tsx'
 import { emptyFilters, type ExpenseFilterValues } from '../../../src/components/expenses/expenseUtils.ts'
 import { BalanceCards } from '../../../src/components/dashboard/BalanceCards.tsx'
 import { defaultMembers, makeExpense, ME, OTHER } from '../../utils/factories.ts'
+import type { ExpenseSortPreference } from '../../../src/services/types.ts'
 
 describe('ExpenseFilters', () => {
   function Harness({ initial = emptyFilters, onChange }: { initial?: ExpenseFilterValues; onChange?: (f: ExpenseFilterValues) => void }) {
@@ -94,7 +95,7 @@ describe('ExpenseList', () => {
 
   it('renders a row per expense in the table', () => {
     setup()
-    const table = screen.getByRole('table', { name: 'Recent household expenses' })
+    const table = screen.getByRole('table', { name: 'Household expenses' })
     expect(within(table).getAllByRole('row')).toHaveLength(3)
     expect(within(table).getByText('Groceries')).toBeInTheDocument()
     expect(within(table).getByText('$1,000.00')).toBeInTheDocument()
@@ -112,7 +113,7 @@ describe('ExpenseList', () => {
 
   it('renders the mobile list too', () => {
     setup()
-    const list = screen.getByRole('list', { name: 'Recent household expenses' })
+    const list = screen.getByRole('list', { name: 'Household expenses' })
     expect(within(list).getAllByRole('listitem')).toHaveLength(2)
     expect(within(list).getByText('Paid by Other')).toBeInTheDocument()
   })
@@ -129,6 +130,34 @@ describe('ExpenseList', () => {
     await userEvent.click(within(table).getByRole('button', { name: 'Delete Groceries' }))
     expect(onEdit).toHaveBeenCalledWith(expenses[1])
     expect(onDelete).toHaveBeenCalledWith(expenses[0])
+  })
+
+  it('supports header keyboard sorting, aria-sort and equivalent mobile controls', async () => {
+    function Harness() {
+      const [sort, setSort] = useState<ExpenseSortPreference>({ expense_sort_by: 'date', expense_sort_direction: 'desc' })
+      return <ExpenseList expenses={expenses} members={defaultMembers()} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} sort={sort} onSortChange={setSort} />
+    }
+    render(<Harness />)
+    const header = screen.getByRole('columnheader', { name: 'Date' })
+    expect(header).toHaveAttribute('aria-sort', 'descending')
+    const expenseButton = screen.getByRole('button', { name: 'Sort by Expense ascending' })
+    expenseButton.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(expenseButton.closest('th')).toHaveAttribute('aria-sort', 'ascending')
+    expect(header).not.toHaveAttribute('aria-sort')
+    await userEvent.click(screen.getByRole('button', { name: 'Sort by Expense descending' }))
+    expect(expenseButton.closest('th')).toHaveAttribute('aria-sort', 'descending')
+    await userEvent.selectOptions(screen.getByLabelText('Sort expenses by'), 'amount')
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveAttribute('aria-sort', 'ascending')
+    await userEvent.click(screen.getByRole('button', { name: 'Sort descending' }))
+    expect(screen.getByRole('columnheader', { name: 'Amount' })).toHaveAttribute('aria-sort', 'descending')
+    expect(within(screen.getByRole('columnheader', { name: 'Actions' })).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('disables sorting while preferences load', () => {
+    render(<ExpenseList expenses={expenses} members={defaultMembers()} deleting={false} onEdit={vi.fn()} onDelete={vi.fn()} onSortChange={vi.fn()} sortDisabled />)
+    expect(screen.getByRole('button', { name: 'Sort by Date ascending' })).toBeDisabled()
+    expect(screen.getByLabelText('Sort expenses by')).toBeDisabled()
   })
 })
 
