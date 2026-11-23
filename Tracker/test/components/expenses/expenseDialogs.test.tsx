@@ -43,11 +43,28 @@ describe('ExpenseDialog (new)', () => {
     renderDialog()
     expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog', { name: 'New expense' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Date')).toHaveValue(
+      `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`,
+    )
     expect(screen.getByLabelText('Currency')).toHaveValue('USD')
     expect(screen.getByLabelText('Paid by')).toHaveValue(ME)
     expect(screen.getByRole('checkbox', { name: 'Me' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Other' })).toBeChecked()
     expect(screen.queryByLabelText('Me percentage')).not.toBeInTheDocument()
+  })
+
+  it('uses the local date when UTC is already on the next day', () => {
+    vi.stubEnv('TZ', 'America/Los_Angeles')
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-03-15T01:00:00.000Z'))
+
+    try {
+      renderDialog()
+      expect(screen.getByLabelText('Date')).toHaveValue('2026-03-14')
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllEnvs()
+    }
   })
 
   it('creates an equal-split expense and closes on success', async () => {

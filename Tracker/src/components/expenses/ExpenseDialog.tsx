@@ -18,7 +18,12 @@ interface ExpenseDialogProps {
   onDelete?: (expense: Expense) => void
 }
 
-const DEFAULT_EXPENSE_DATE = new Date().toISOString().slice(0, 10)
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
 
 function evenlySplitPercentages(userIds: string[]) {
   const sortedIds = [...userIds].sort()
@@ -80,7 +85,9 @@ export function ExpenseDialog({
     return (expense.amount_minor / 10 ** digits).toFixed(digits)
   })
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency)
-  const [expenseDate, setExpenseDate] = useState(expense?.expense_date ?? DEFAULT_EXPENSE_DATE)
+  const [expenseDate, setExpenseDate] = useState(
+    () => expense?.expense_date ?? formatLocalDate(new Date()),
+  )
   const [paidBy, setPaidBy] = useState(expense?.paid_by ?? user?.id ?? '')
   const [splitType, setSplitType] = useState<'equal' | 'percentage' | 'amount'>(expense?.split_type ?? 'equal')
   const [participantIds, setParticipantIds] = useState<string[]>(initialParticipantIds)
