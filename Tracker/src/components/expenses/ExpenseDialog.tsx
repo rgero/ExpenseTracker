@@ -37,29 +37,19 @@ function evenlySplitPercentages(userIds: string[]) {
   )
 }
 
-function amountSharesForUsers(userIds: string[], totalAmount: number, digits: number) {
+const threeDecimalFactor = 1000
+
+function amountSharesForUsers(userIds: string[], totalAmount: number) {
   if (userIds.length === 0) return {}
-  const totalMinor = Math.round(totalAmount * 10 ** digits)
-  const factor = 10 ** digits
+  const totalMinor = Math.round(totalAmount * threeDecimalFactor)
   const baseShare = Math.floor(totalMinor / userIds.length)
   const remainder = totalMinor % userIds.length
   return Object.fromEntries(
     userIds.map((userId, index) => [
       userId,
-      ((baseShare + (index < remainder ? 1 : 0)) / factor).toFixed(digits),
+      ((baseShare + (index < remainder ? 1 : 0)) / threeDecimalFactor).toFixed(3),
     ]),
   )
-}
-
-function currencyDigits(currency: string) {
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  } catch {
-    return 2
-  }
 }
 
 export function ExpenseDialog({
@@ -81,8 +71,7 @@ export function ExpenseDialog({
   const [description, setDescription] = useState(expense?.description ?? '')
   const [amount, setAmount] = useState(() => {
     if (!expense) return ''
-    const digits = currencyDigits(expense.currency)
-    return (expense.amount_minor / 10 ** digits).toFixed(digits)
+    return (expense.amount_minor / threeDecimalFactor).toFixed(3)
   })
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency)
   const [expenseDate, setExpenseDate] = useState(
@@ -103,11 +92,10 @@ export function ExpenseDialog({
   )
   const [amountShares, setAmountShares] = useState<Record<string, string>>(() => {
     if (!expense || expense.split_type !== 'amount') return {}
-    const digits = currencyDigits(expense.currency)
     return Object.fromEntries(
       expense.expense_splits.map((split) => [
         split.user_id,
-        (split.share_minor / 10 ** digits).toFixed(digits),
+        (split.share_minor / threeDecimalFactor).toFixed(3),
       ]),
     )
   })
@@ -122,11 +110,10 @@ export function ExpenseDialog({
     (total, member) => total + (Number(percentages[member.user_id]) || 0),
     0,
   )
-  const digits = currencyDigits(currency)
-  const amountMinor = Number.isFinite(Number(amount)) ? Math.round(Number(amount) * 10 ** digits) : 0
+  const amountMinor = Number.isFinite(Number(amount)) ? Math.round(Number(amount) * threeDecimalFactor) : 0
   const amountShareTotalMinor = selectedMembers.reduce((total, member) => {
     const value = Number(amountShares[member.user_id])
-    return total + (Number.isFinite(value) ? Math.round(value * 10 ** digits) : 0)
+    return total + (Number.isFinite(value) ? Math.round(value * threeDecimalFactor) : 0)
   }, 0)
 
   function handleSplitTypeChange(nextType: 'equal' | 'percentage' | 'amount') {
@@ -134,7 +121,7 @@ export function ExpenseDialog({
     if (nextType === 'percentage') {
       setPercentages(evenlySplitPercentages(participantIds))
     } else if (nextType === 'amount') {
-      setAmountShares(amountSharesForUsers(participantIds, Number(amount) || 0, currencyDigits(currency)))
+      setAmountShares(amountSharesForUsers(participantIds, Number(amount) || 0))
     }
   }
 
@@ -144,7 +131,7 @@ export function ExpenseDialog({
       : participantIds.filter((id) => id !== userId)
     setParticipantIds(nextIds)
     if (splitType === 'percentage') setPercentages(evenlySplitPercentages(nextIds))
-    if (splitType === 'amount') setAmountShares(amountSharesForUsers(nextIds, Number(amount) || 0, currencyDigits(currency)))
+    if (splitType === 'amount') setAmountShares(amountSharesForUsers(nextIds, Number(amount) || 0))
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -166,14 +153,13 @@ export function ExpenseDialog({
       return
     }
 
-    const digits = currencyDigits(normalizedCurrency)
-    const amountMinor = Math.round(amountValue * 10 ** digits)
+    const amountMinor = Math.round(amountValue * threeDecimalFactor)
     if (!Number.isSafeInteger(amountMinor)) {
       setFormError('This amount is too large to store safely.')
       return
     }
-    if (Math.abs(amountValue * 10 ** digits - amountMinor) > 0.000001) {
-      setFormError(`This currency supports ${digits} decimal places.`)
+    if (Math.abs(amountValue * threeDecimalFactor - amountMinor) > 0.000001) {
+      setFormError('This amount supports 3 decimal places.')
       return
     }
 
@@ -200,7 +186,7 @@ export function ExpenseDialog({
         ...(splitType === 'percentage'
           ? { percentage: Number(percentages[userId]) }
           : splitType === 'amount'
-            ? { amount_minor: Math.round(Number(amountShares[userId]) * 10 ** digits) }
+            ? { amount_minor: Math.round(Number(amountShares[userId]) * threeDecimalFactor) }
             : {}),
       })),
     }
@@ -249,8 +235,8 @@ export function ExpenseDialog({
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           required
-          min={10 ** -currencyDigits(currency)}
-          step={10 ** -currencyDigits(currency)}
+          min={0.001}
+          step={0.001}
         />
         <TextField
           label="Currency"
@@ -353,7 +339,7 @@ export function ExpenseDialog({
                   }))
                 }
                 min={0}
-                step={10 ** -digits}
+                step={0.001}
                 aria-label={`${member.profile.display_name} amount`}
               />
             )}
@@ -372,7 +358,7 @@ export function ExpenseDialog({
         )}
         {splitType === 'amount' && (
           <span className={`text-xs ${amountShareTotalMinor === amountMinor ? 'text-emerald-700 dark:text-emerald-400' : 'text-neutral-600 dark:text-neutral-400'}`}>
-            Total: {(amountShareTotalMinor / 10 ** digits).toFixed(digits)} {currency.trim().toUpperCase()}
+            Total: {(amountShareTotalMinor / threeDecimalFactor).toFixed(3)} {currency.trim().toUpperCase()}
           </span>
         )}
       </div>

@@ -57,10 +57,10 @@ describe('Dashboard states', () => {
   it.each([ME, OTHER])('shows the signed-in user %s their $240 share of a $480 equal split', async (userId) => {
     expensesSvc.listExpenses.mockResolvedValue([
       makeExpense({
-        amount_minor: 48000,
+        amount_minor: 480000,
         expense_splits: [
-          { user_id: ME, share_minor: 24000, percentage: null },
-          { user_id: OTHER, share_minor: 24000, percentage: null },
+          { user_id: ME, share_minor: 240000, percentage: null },
+          { user_id: OTHER, share_minor: 240000, percentage: null },
         ],
       }),
     ])

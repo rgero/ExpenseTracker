@@ -17,7 +17,7 @@ const baseInput: ExpenseInput = {
   household_id: 'hh-1',
   paid_by: 'u1',
   name: 'Lunch',
-  amount_minor: 1200,
+  amount_minor: 12000,
   currency: 'usd',
   expense_date: '2026-03-01',
   split_type: 'equal',
@@ -82,7 +82,7 @@ describe('createExpense', () => {
       p_paid_by: 'u1',
       p_name: 'Lunch',
       p_description: null,
-      p_amount_minor: 1200,
+      p_amount_minor: 12000,
       p_currency: 'USD',
       p_split_type: 'equal',
     }))
@@ -110,12 +110,12 @@ describe('createExpense', () => {
     await createExpense({
       ...baseInput,
       split_type: 'amount',
-      splits: [{ user_id: 'u1', amount_minor: 700 }, { user_id: 'u2', amount_minor: 500 }],
+      splits: [{ user_id: 'u1', amount_minor: 7000 }, { user_id: 'u2', amount_minor: 5000 }],
     })
     const params = fake.client.rpc.mock.calls[0][1] as { p_splits: unknown[] }
     expect(params.p_splits).toEqual([
-      { user_id: 'u1', amount_minor: 700 },
-      { user_id: 'u2', amount_minor: 500 },
+      { user_id: 'u1', amount_minor: 7000 },
+      { user_id: 'u2', amount_minor: 5000 },
     ])
   })
 

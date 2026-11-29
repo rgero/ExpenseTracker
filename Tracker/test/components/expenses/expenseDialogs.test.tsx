@@ -80,7 +80,7 @@ describe('ExpenseDialog (new)', () => {
       paid_by: ME,
       name: 'Dinner',
       description: 'notes',
-      amount_minor: 2000,
+      amount_minor: 20000,
       currency: 'USD',
       split_type: 'equal',
       splits: [{ user_id: ME }, { user_id: OTHER }],
@@ -105,7 +105,7 @@ describe('ExpenseDialog (new)', () => {
     await fillBasics('Ramen', '500')
     await userEvent.click(screen.getByRole('button', { name: 'Save expense' }))
     await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
-    expect(svc.createExpense.mock.calls[0][0].amount_minor).toBe(500)
+    expect(svc.createExpense.mock.calls[0][0].amount_minor).toBe(500000)
   })
 
   it('shows validation errors without calling the service', async () => {
@@ -127,9 +127,9 @@ describe('ExpenseDialog (new)', () => {
 
   it('rejects too many decimal places', async () => {
     renderDialog()
-    await fillBasics('Odd', '1.234')
+    await fillBasics('Odd', '1.2345')
     submitForm()
-    expect(await screen.findByText('This currency supports 2 decimal places.')).toBeInTheDocument()
+    expect(await screen.findByText('This amount supports 3 decimal places.')).toBeInTheDocument()
   })
 
   it('requires at least one participant', async () => {
@@ -216,6 +216,26 @@ describe('ExpenseDialog percentages', () => {
 })
 
 describe('ExpenseDialog amounts', () => {
+  it('stores a three-decimal split amount exactly', async () => {
+    svc.createExpense.mockResolvedValue('id')
+    renderDialog()
+    await fillBasics('Shared', '28.93')
+    await userEvent.click(screen.getByRole('button', { name: 'By amount' }))
+    await userEvent.clear(screen.getByLabelText('Me amount'))
+    await userEvent.type(screen.getByLabelText('Me amount'), '28.93')
+    await userEvent.clear(screen.getByLabelText('Other amount'))
+    await userEvent.type(screen.getByLabelText('Other amount'), '0')
+    await userEvent.click(screen.getByRole('button', { name: 'Save expense' }))
+    await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
+    expect(svc.createExpense.mock.calls[0][0]).toMatchObject({
+      amount_minor: 28930,
+      splits: [
+        { user_id: ME, amount_minor: 28930 },
+        { user_id: OTHER, amount_minor: 0 },
+      ],
+    })
+  })
+
   it('splits evenly when switching to by amount', async () => {
     renderDialog()
     await fillBasics('Dinner', '20')
@@ -248,7 +268,7 @@ describe('ExpenseDialog amounts', () => {
     await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
     expect(svc.createExpense.mock.calls[0][0]).toMatchObject({
       split_type: 'amount',
-      splits: [{ user_id: ME, amount_minor: 1200 }, { user_id: OTHER, amount_minor: 800 }],
+      splits: [{ user_id: ME, amount_minor: 12000 }, { user_id: OTHER, amount_minor: 8000 }],
     })
   })
 })
@@ -303,7 +323,7 @@ describe('ExpenseDialog (edit)', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     const [id, input] = svc.updateExpense.mock.calls[0]
     expect(id).toBe('exp-1')
-    expect(input).toMatchObject({ name: 'Supermarket', amount_minor: 5000 })
+    expect(input).toMatchObject({ name: 'Supermarket', amount_minor: 50000 })
     expect(svc.createExpense).not.toHaveBeenCalled()
   })
 

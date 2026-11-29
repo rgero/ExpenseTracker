@@ -19,20 +19,20 @@ describe('expense sorting', () => {
       name: 'Zoo',
       paid_by: OTHER,
       expense_date: '2026-01-01',
-      amount_minor: 900,
+      amount_minor: 9000,
       expense_splits: [
-        { user_id: ME, share_minor: 800, percentage: null },
-        { user_id: OTHER, share_minor: 100, percentage: null },
+        { user_id: ME, share_minor: 8000, percentage: null },
+        { user_id: OTHER, share_minor: 1000, percentage: null },
       ],
     }),
     makeExpense({
       id: 'b',
       name: 'apple',
       expense_date: '2026-02-01',
-      amount_minor: 10000,
+      amount_minor: 100000,
       expense_splits: [
-        { user_id: ME, share_minor: 1000, percentage: null },
-        { user_id: OTHER, share_minor: 9000, percentage: null },
+        { user_id: ME, share_minor: 10000, percentage: null },
+        { user_id: OTHER, share_minor: 90000, percentage: null },
       ],
     }),
   ]
@@ -52,10 +52,10 @@ describe('expense sorting', () => {
     }
   })
 
-  it('scales amounts by currency precision without converting currencies', () => {
+  it('compares universal three-decimal storage without converting currencies', () => {
     const mixed = [
-      makeExpense({ id: 'usd', amount_minor: 10000, currency: 'USD' }),
-      makeExpense({ id: 'jpy', amount_minor: 500, currency: 'JPY' }),
+      makeExpense({ id: 'usd', amount_minor: 100000, currency: 'USD' }),
+      makeExpense({ id: 'jpy', amount_minor: 500000, currency: 'JPY' }),
       makeExpense({ id: 'kwd', amount_minor: 2000, currency: 'KWD' }),
     ]
     expect(sortExpenses(mixed, [], { expense_sort_by: 'amount', expense_sort_direction: 'asc' }, ME).map((expense) => expense.id))
@@ -102,7 +102,7 @@ describe('expense sorting', () => {
 
 describe('userShareMinor', () => {
   it('returns the share for a participant', () => {
-    expect(userShareMinor(makeExpense(), ME)).toBe(2500)
+    expect(userShareMinor(makeExpense(), ME)).toBe(25000)
   })
 
   it('returns undefined for a non-participant', () => {
@@ -112,29 +112,29 @@ describe('userShareMinor', () => {
 
 describe('formatMinor', () => {
   it('formats two-decimal currencies', () => {
-    expect(formatMinor(5000, 'USD')).toMatch(/50\.00/)
+    expect(formatMinor(50000, 'USD')).toMatch(/50\.00/)
   })
 
   it('formats zero-decimal currencies without scaling', () => {
-    const text = formatMinor(500, 'JPY')
+    const text = formatMinor(500000, 'JPY')
     expect(text).toMatch(/500/)
     expect(text).not.toMatch(/5\.00/)
   })
 
   it('falls back to a plain code prefix for invalid currencies', () => {
-    expect(formatMinor(1234, 'XX')).toBe('XX 12.34')
+    expect(formatMinor(12340, 'XX')).toBe('XX 12.34')
   })
 })
 
 describe('calculateBalances', () => {
   it('sums what others owe the user when the user paid', () => {
     const balances = calculateBalances([makeExpense()], ME)
-    expect(balances.get('USD')).toEqual({ owed: 2500, owes: 0 })
+    expect(balances.get('USD')).toEqual({ owed: 25000, owes: 0 })
   })
 
   it('sums what the user owes when someone else paid', () => {
     const balances = calculateBalances([makeExpense({ paid_by: OTHER })], ME)
-    expect(balances.get('USD')).toEqual({ owed: 0, owes: 2500 })
+    expect(balances.get('USD')).toEqual({ owed: 0, owes: 25000 })
   })
 
   it('keeps currencies separate', () => {

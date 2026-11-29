@@ -21,8 +21,8 @@ export function userShareMinor(expense: Expense, userId: string): number | undef
 export function sortExpenses(expenses: Expense[], members: HouseholdMember[], preference: ExpenseSortPreference, currentUserId: string) {
   const names = new Map(members.map((member) => [member.user_id, member.profile.display_name]))
   const direction = preference.expense_sort_direction === 'asc' ? 1 : -1
-  const amount = (expense: Expense) => expense.amount_minor / 10 ** currencyDigits(expense.currency)
-  const share = (expense: Expense) => (userShareMinor(expense, currentUserId) ?? 0) / 10 ** currencyDigits(expense.currency)
+  const amount = (expense: Expense) => expense.amount_minor / 1000
+  const share = (expense: Expense) => (userShareMinor(expense, currentUserId) ?? 0) / 1000
 
   return [...expenses].sort((first, second) => {
     let comparison: number
@@ -85,7 +85,7 @@ function currencyDigits(currency: string) {
 }
 
 export function formatMinor(amountMinor: number, currency: string) {
-  const amount = amountMinor / 10 ** currencyDigits(currency)
+  const amount = amountMinor / 1000
   try {
     return new Intl.NumberFormat(undefined, {
       style: 'currency',

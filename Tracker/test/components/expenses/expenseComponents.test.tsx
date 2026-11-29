@@ -84,7 +84,7 @@ describe('ExpenseActions', () => {
 describe('ExpenseList', () => {
   const expenses = [
     makeExpense({ id: '1', name: 'Groceries' }),
-    makeExpense({ id: '2', name: 'Rent', paid_by: OTHER, amount_minor: 100000, expense_splits: [{ user_id: ME, share_minor: 60000, percentage: null }] }),
+    makeExpense({ id: '2', name: 'Rent', paid_by: OTHER, amount_minor: 1000000, expense_splits: [{ user_id: ME, share_minor: 600000, percentage: null }] }),
   ]
   const setup = () => {
     const onEdit = vi.fn()
@@ -237,7 +237,7 @@ describe('BalanceCards', () => {
   it('shows owed, owes and net per currency', () => {
     const expenses = [
       makeExpense({ id: 'a' }),
-      makeExpense({ id: 'b', paid_by: OTHER, amount_minor: 1000, expense_splits: [{ user_id: ME, share_minor: 400, percentage: null }, { user_id: OTHER, share_minor: 600, percentage: null }] }),
+      makeExpense({ id: 'b', paid_by: OTHER, amount_minor: 10000, expense_splits: [{ user_id: ME, share_minor: 4000, percentage: null }, { user_id: OTHER, share_minor: 6000, percentage: null }] }),
     ]
     render(<BalanceCards expenses={expenses} currentUserId={ME} />)
     const card = (label: string) => screen.getByText(label).closest('div')!

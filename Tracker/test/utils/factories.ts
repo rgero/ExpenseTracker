@@ -49,15 +49,15 @@ export function makeExpense(overrides: Partial<Expense> = {}): Expense {
     paid_by: ME,
     name: 'Groceries',
     description: null,
-    amount_minor: 5000,
+    amount_minor: 50000,
     currency: 'USD',
     expense_date: '2026-03-15',
     split_type: 'equal',
     created_at: '2026-03-15T00:00:00Z',
     updated_at: '2026-03-15T00:00:00Z',
     expense_splits: [
-      { user_id: ME, share_minor: 2500, percentage: null },
-      { user_id: OTHER, share_minor: 2500, percentage: null },
+      { user_id: ME, share_minor: 25000, percentage: null },
+      { user_id: OTHER, share_minor: 25000, percentage: null },
     ],
     ...overrides,
   }
