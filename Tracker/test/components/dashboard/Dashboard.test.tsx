@@ -143,22 +143,34 @@ describe('Dashboard expense list', () => {
     expect(screen.getByText('Owed to you').closest('div')).toHaveTextContent('25.00')
   })
 
-  it('caps the unfiltered list at 10 but counts every expense in balances', async () => {
+  it('paginates the unfiltered list by 10 but counts every expense in balances', async () => {
     expensesSvc.listExpenses.mockResolvedValue(manyExpenses(12))
     renderWithProviders(<Dashboard />)
     const rows = within(await table()).getAllByRole('row')
     expect(rows).toHaveLength(11)
+    expect(screen.getByText('1 of 2')).toHaveClass('whitespace-nowrap')
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(3)
+    expect(rowNames()).toEqual(['Expense 01', 'Expense 00'])
+    expect(screen.getByText('2 of 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
     expect(screen.getByText('Owed to you').closest('div')).toHaveTextContent('300.00')
   })
 
-  it('shows every match when filtering, beyond 10', async () => {
+  it('paginates filtered results and starts from the first page when filters change', async () => {
     expensesSvc.listExpenses.mockResolvedValue(manyExpenses(12))
     renderWithProviders(<Dashboard />)
     await table()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
     await openExpenseFilters()
     await userEvent.type(screen.getByLabelText('Search expenses'), 'expense')
     expect(screen.getByRole('heading', { name: 'Matching expenses' })).toBeInTheDocument()
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(13)
+    expect(rowNames()).toHaveLength(10)
+    expect(rowNames()[0]).toBe('Expense 11')
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(rowNames()).toEqual(['Expense 01', 'Expense 00'])
   })
 
   it('filters by search, payer and date, and can be cleared', async () => {
@@ -197,7 +209,7 @@ describe('Dashboard expense list', () => {
 })
 
 describe('Dashboard sorting', () => {
-  it('sorts the entire history before taking ten and keeps filtered matches uncapped', async () => {
+  it('sorts the full history before pagination and resets to page one after sorting', async () => {
     expensesSvc.listExpenses.mockResolvedValue(manyExpenses(12).map((expense, index) => ({
       ...expense,
       amount_minor: (12 - index) * 100,
@@ -206,15 +218,20 @@ describe('Dashboard sorting', () => {
     await table()
     expect(rowNames()[0]).toBe('Expense 11')
     expect(rowNames()).not.toContain('Expense 00')
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
     await userEvent.click(screen.getByRole('button', { name: 'Sort by Amount ascending' }))
+    expect(rowNames()[0]).toBe('Expense 11')
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Sort by Amount descending' }))
     expect(rowNames()[0]).toBe('Expense 00')
     expect(rowNames()).toHaveLength(10)
     expect(within(screen.getByRole('list', { name: 'Household expenses' })).getAllByRole('listitem')[0]).toHaveTextContent('Expense 00')
     await openExpenseFilters()
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
     await userEvent.type(screen.getByLabelText('Search expenses'), 'expense')
-    expect(rowNames()).toHaveLength(12)
+    expect(rowNames()).toHaveLength(10)
     expect(rowNames()[0]).toBe('Expense 00')
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
   })
 
   it('applies a saved preference after loading and restores it in a fresh session', async () => {

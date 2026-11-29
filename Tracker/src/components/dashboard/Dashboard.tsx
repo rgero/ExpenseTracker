@@ -20,6 +20,8 @@ import { Modal } from '../ui/Modal.tsx'
 import { Spinner } from '../ui/Spinner.tsx'
 import { BalanceCards } from './BalanceCards.tsx'
 
+const EXPENSES_PER_PAGE = 10
+
 function PageShell({ children }: { children?: ReactNode }) {
   return (
     <main className="px-4 py-8 md:px-10">
@@ -48,6 +50,7 @@ export function Dashboard() {
   const [createdJoinCode, setCreatedJoinCode] = useState('')
   const [filters, setFilters] = useState<ExpenseFilterValues>(emptyFilters)
   const [filtersDialogOpen, setFiltersDialogOpen] = useState(false)
+  const [expensePage, setExpensePage] = useState(1)
 
   if (householdQuery.isLoading) {
     return (
@@ -92,10 +95,16 @@ export function Dashboard() {
     expense_sort_direction: profileQuery.data?.expense_sort_direction ?? defaultExpenseSort.expense_sort_direction,
   }
   const sortedExpenses = sortExpenses(filteredExpenses, members, sort, currentUserId)
-  const visibleExpenses = filtersActive ? sortedExpenses : sortedExpenses.slice(0, 10)
+  const pageCount = Math.max(1, Math.ceil(sortedExpenses.length / EXPENSES_PER_PAGE))
+  const currentPage = Math.min(expensePage, pageCount)
+  const visibleExpenses = sortedExpenses.slice(
+    (currentPage - 1) * EXPENSES_PER_PAGE,
+    currentPage * EXPENSES_PER_PAGE,
+  )
 
   const changeSort = (preference: ExpenseSortPreference) => {
     if (!user || !profileQuery.data) return
+    setExpensePage(1)
     const pending = { userId: user.id, preference, failed: false }
     setSortOverride(pending)
     sortMutation.mutate(preference, {
@@ -174,17 +183,48 @@ export function Dashboard() {
               </p>
             </div>
           ) : (
-            <ExpenseList
-              expenses={visibleExpenses}
-              members={members}
-              currentUserId={currentUserId}
-              deleting={false}
-              onEdit={editExpense}
-              onDelete={setExpenseToDelete}
-              sort={sort}
-              onSortChange={changeSort}
-              sortDisabled={!profileQuery.data || profileQuery.isLoading}
-            />
+            <>
+              <ExpenseList
+                expenses={visibleExpenses}
+                members={members}
+                currentUserId={currentUserId}
+                deleting={false}
+                onEdit={editExpense}
+                onDelete={setExpenseToDelete}
+                sort={sort}
+                onSortChange={changeSort}
+                sortDisabled={!profileQuery.data || profileQuery.isLoading}
+              />
+              {pageCount > 1 && (
+                <nav aria-label="Expense pagination" className="mt-4 flex items-center justify-between gap-2">
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    aria-label="Previous page"
+                    disabled={currentPage === 1}
+                    onClick={() => setExpensePage(currentPage - 1)}
+                    className="shrink-0 whitespace-nowrap"
+                  >
+                    <span className="sm:hidden">Prev</span>
+                    <span className="hidden sm:inline">Previous page</span>
+                  </Button>
+                  <span aria-live="polite" className="shrink-0 whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">
+                    {currentPage} of {pageCount}
+                  </span>
+                  <Button
+                    variant="outlined"
+                    size="sm"
+                    aria-label="Next page"
+                    disabled={currentPage === pageCount}
+                    onClick={() => setExpensePage(currentPage + 1)}
+                    className="shrink-0 whitespace-nowrap"
+                  >
+                    <span className="sm:hidden">Next</span>
+                    <span className="hidden sm:inline">Next page</span>
+                  </Button>
+                </nav>
+              )}
+            </>
           )}
         </Card>
       </div>
@@ -193,7 +233,10 @@ export function Dashboard() {
         open={filtersDialogOpen}
         filters={filters}
         members={members}
-        onChange={setFilters}
+        onChange={(nextFilters) => {
+          setFilters(nextFilters)
+          setExpensePage(1)
+        }}
         onClose={() => setFiltersDialogOpen(false)}
       />
 
