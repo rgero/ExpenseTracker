@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
-import type { FormEvent } from 'react'
-import { useAuth } from '../../context/AuthStore.ts'
-import { useCreateExpense, useUpdateExpense } from './hooks/useExpenses.ts'
 import type { Expense, ExpenseInput, HouseholdMember } from '../../services/types.ts'
+import { SelectField, TextArea, TextField } from '../ui/Field.tsx'
+import { useCreateExpense, useUpdateExpense } from './hooks/useExpenses.ts'
+import { useMemo, useState } from 'react'
+
 import { Alert } from '../ui/Alert.tsx'
 import { Button } from '../ui/Button.tsx'
-import { SelectField, TextArea, TextField } from '../ui/Field.tsx'
+import type { FormEvent } from 'react'
 import { Modal } from '../ui/Modal.tsx'
+import { useAuth } from '../../context/AuthStore.ts'
 
 interface ExpenseDialogProps {
   open: boolean
@@ -52,26 +53,17 @@ function amountSharesForUsers(userIds: string[], totalAmount: number) {
   )
 }
 
-export function ExpenseDialog({
-  open,
-  householdId,
-  members,
-  defaultCurrency,
-  expense,
-  onClose,
-  onDelete,
-}: ExpenseDialogProps) {
+export function ExpenseDialog({open, householdId, members, defaultCurrency, expense, onClose, onDelete}: ExpenseDialogProps) {
   const { user } = useAuth()
   const createMutation = useCreateExpense(householdId)
   const updateMutation = useUpdateExpense(householdId)
-  const initialParticipantIds = expense
-    ? expense.expense_splits.map((split) => split.user_id)
-    : members.map((member) => member.user_id)
+  const initialParticipantIds = expense ? expense.expense_splits.map((split) => split.user_id) : members.map((member) => member.user_id)
   const [name, setName] = useState(expense?.name ?? '')
   const [description, setDescription] = useState(expense?.description ?? '')
+  const [amountEdited, setAmountEdited] = useState(false)
   const [amount, setAmount] = useState(() => {
     if (!expense) return ''
-    return (expense.amount_minor / threeDecimalFactor).toFixed(3)
+    return (expense.amount_minor / threeDecimalFactor).toFixed(2)
   })
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency)
   const [expenseDate, setExpenseDate] = useState(
@@ -95,8 +87,14 @@ export function ExpenseDialog({
     return Object.fromEntries(
       expense.expense_splits.map((split) => [
         split.user_id,
-        (split.share_minor / threeDecimalFactor).toFixed(3),
+        (split.share_minor / threeDecimalFactor).toFixed(2),
       ]),
+    )
+  })
+  const [amountShareValuesMinor, setAmountShareValuesMinor] = useState<Record<string, number>>(() => {
+    if (!expense || expense.split_type !== 'amount') return {}
+    return Object.fromEntries(
+      expense.expense_splits.map((split) => [split.user_id, split.share_minor]),
     )
   })
   const [formError, setFormError] = useState('')
@@ -110,10 +108,15 @@ export function ExpenseDialog({
     (total, member) => total + (Number(percentages[member.user_id]) || 0),
     0,
   )
-  const amountMinor = Number.isFinite(Number(amount)) ? Math.round(Number(amount) * threeDecimalFactor) : 0
+  const amountMinor = expense && !amountEdited
+    ? expense.amount_minor
+    : Number.isFinite(Number(amount))
+      ? Math.round(Number(amount) * threeDecimalFactor)
+      : 0
   const amountShareTotalMinor = selectedMembers.reduce((total, member) => {
-    const value = Number(amountShares[member.user_id])
-    return total + (Number.isFinite(value) ? Math.round(value * threeDecimalFactor) : 0)
+    const value = amountShareValuesMinor[member.user_id]
+      ?? Math.round(Number(amountShares[member.user_id]) * threeDecimalFactor)
+    return total + (Number.isFinite(value) ? value : 0)
   }, 0)
 
   function handleSplitTypeChange(nextType: 'equal' | 'percentage' | 'amount') {
@@ -121,7 +124,19 @@ export function ExpenseDialog({
     if (nextType === 'percentage') {
       setPercentages(evenlySplitPercentages(participantIds))
     } else if (nextType === 'amount') {
-      setAmountShares(amountSharesForUsers(participantIds, Number(amount) || 0))
+      const shares = amountSharesForUsers(participantIds, amountMinor / threeDecimalFactor)
+      setAmountShares(Object.fromEntries(
+        Object.entries(shares).map(([userId, value]) => [
+          userId,
+          Number(value).toFixed(2),
+        ]),
+      ))
+      setAmountShareValuesMinor(Object.fromEntries(
+        Object.entries(shares).map(([userId, value]) => [
+          userId,
+          Math.round(Number(value) * threeDecimalFactor),
+        ]),
+      ))
     }
   }
 
@@ -131,7 +146,21 @@ export function ExpenseDialog({
       : participantIds.filter((id) => id !== userId)
     setParticipantIds(nextIds)
     if (splitType === 'percentage') setPercentages(evenlySplitPercentages(nextIds))
-    if (splitType === 'amount') setAmountShares(amountSharesForUsers(nextIds, Number(amount) || 0))
+    if (splitType === 'amount') {
+      const shares = amountSharesForUsers(nextIds, amountMinor / threeDecimalFactor)
+      setAmountShares(Object.fromEntries(
+        Object.entries(shares).map(([id, value]) => [
+          id,
+          Number(value).toFixed(2),
+        ]),
+      ))
+      setAmountShareValuesMinor(Object.fromEntries(
+        Object.entries(shares).map(([id, value]) => [
+          id,
+          Math.round(Number(value) * threeDecimalFactor),
+        ]),
+      ))
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -144,7 +173,7 @@ export function ExpenseDialog({
       setFormError('Enter a three-letter currency code.')
       return
     }
-    if (!Number.isFinite(amountValue) || amountValue <= 0) {
+    if (!Number.isFinite(amountValue) || amountMinor <= 0) {
       setFormError('Enter an amount greater than zero.')
       return
     }
@@ -153,12 +182,12 @@ export function ExpenseDialog({
       return
     }
 
-    const amountMinor = Math.round(amountValue * threeDecimalFactor)
     if (!Number.isSafeInteger(amountMinor)) {
       setFormError('This amount is too large to store safely.')
       return
     }
-    if (Math.abs(amountValue * threeDecimalFactor - amountMinor) > 0.000001) {
+    if ((!expense || amountEdited)
+      && Math.abs(amountValue * threeDecimalFactor - amountMinor) > 0.000001) {
       setFormError('This amount supports 3 decimal places.')
       return
     }
@@ -186,7 +215,10 @@ export function ExpenseDialog({
         ...(splitType === 'percentage'
           ? { percentage: Number(percentages[userId]) }
           : splitType === 'amount'
-            ? { amount_minor: Math.round(Number(amountShares[userId]) * threeDecimalFactor) }
+            ? {
+                amount_minor: amountShareValuesMinor[userId]
+                  ?? Math.round(Number(amountShares[userId]) * threeDecimalFactor),
+              }
             : {}),
       })),
     }
@@ -233,10 +265,13 @@ export function ExpenseDialog({
           label="Amount"
           type="number"
           value={amount}
-          onChange={(event) => setAmount(event.target.value)}
+          onChange={(event) => {
+            setAmount(event.target.value)
+            setAmountEdited(true)
+          }}
           required
-          min={0.001}
-          step={0.001}
+          min={expense ? 0 : 0.001}
+          step={expense ? 0.01 : 0.001}
         />
         <TextField
           label="Currency"
@@ -332,14 +367,19 @@ export function ExpenseDialog({
                 type="number"
                 wrapperClassName="w-28"
                 value={amountShares[member.user_id] ?? ''}
-                onChange={(event) =>
+                onChange={(event) => {
+                  const value = event.target.value
                   setAmountShares((current) => ({
                     ...current,
-                    [member.user_id]: event.target.value,
+                    [member.user_id]: value,
                   }))
-                }
+                  setAmountShareValuesMinor((current) => ({
+                    ...current,
+                    [member.user_id]: Math.round(Number(value) * threeDecimalFactor),
+                  }))
+                }}
                 min={0}
-                step={0.001}
+                step={expense ? 0.01 : 0.001}
                 aria-label={`${member.profile.display_name} amount`}
               />
             )}

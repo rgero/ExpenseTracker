@@ -308,6 +308,47 @@ describe('ExpenseDialog (edit)', () => {
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument()
   })
 
+  it('shows two decimals and preserves stored thousandths when unchanged', async () => {
+    svc.updateExpense.mockResolvedValue('exp-1')
+    renderDialog({
+      expense: makeExpense({
+        amount_minor: 50001,
+        split_type: 'amount',
+        expense_splits: [
+          { user_id: ME, share_minor: 25001, percentage: null },
+          { user_id: OTHER, share_minor: 25000, percentage: null },
+        ],
+      }),
+    })
+
+    expect(screen.getByLabelText('Amount')).toHaveProperty('value', '50.00')
+    expect(screen.getByLabelText('Me amount')).toHaveProperty('value', '25.00')
+    expect(screen.getByLabelText('Other amount')).toHaveProperty('value', '25.00')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(svc.updateExpense).toHaveBeenCalled())
+
+    expect(svc.updateExpense.mock.calls[0][1]).toMatchObject({
+      amount_minor: 50001,
+      splits: [
+        { user_id: ME, amount_minor: 25001 },
+        { user_id: OTHER, amount_minor: 25000 },
+      ],
+    })
+  })
+
+  it('stores changed edit amounts at three-decimal precision', async () => {
+    svc.updateExpense.mockResolvedValue('exp-1')
+    renderDialog({ expense: makeExpense() })
+
+    await userEvent.clear(screen.getByLabelText('Amount'))
+    await userEvent.type(screen.getByLabelText('Amount'), '51.23')
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(svc.updateExpense).toHaveBeenCalled())
+
+    expect(svc.updateExpense.mock.calls[0][1].amount_minor).toBe(51230)
+  })
+
   it('only checks participants who were in the split', () => {
     renderDialog({ expense: makeExpense({ expense_splits: [{ user_id: ME, share_minor: 5000, percentage: null }] }) })
     expect(screen.getByRole('checkbox', { name: 'Me' })).toBeChecked()
