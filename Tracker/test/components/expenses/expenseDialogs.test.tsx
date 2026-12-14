@@ -125,11 +125,28 @@ describe('ExpenseDialog (new)', () => {
     expect(await screen.findByText('Enter an amount greater than zero.')).toBeInTheDocument()
   })
 
-  it('rejects too many decimal places', async () => {
+  it('restricts typed and pasted amounts to two decimal places', async () => {
+    svc.createExpense.mockResolvedValue('new')
     renderDialog()
-    await fillBasics('Odd', '1.2345')
+    const user = userEvent.setup()
+    const amount = screen.getByLabelText('Amount')
+    await user.type(screen.getByLabelText('Expense name'), 'Dinner')
+    await user.click(amount)
+    await user.paste('1.234')
+    expect(amount).toHaveValue(null)
+    expect(screen.getByText('This amount supports 2 decimal places.')).toBeInTheDocument()
+    await user.type(amount, '1.2345')
+    expect(amount).toHaveValue(1.23)
+    await user.paste('4')
+    expect(amount).toHaveValue(1.23)
     submitForm()
-    expect(await screen.findByText('This amount supports 3 decimal places.')).toBeInTheDocument()
+    expect(svc.createExpense).not.toHaveBeenCalled()
+    await user.clear(amount)
+    await user.type(amount, '1.23')
+    expect(screen.queryByText('This amount supports 2 decimal places.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Save expense' }))
+    await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
+    expect(svc.createExpense.mock.calls[0][0].amount_minor).toBe(1230)
   })
 
   it('requires at least one participant', async () => {
@@ -165,6 +182,37 @@ describe('ExpenseDialog (new)', () => {
     const { onClose } = renderDialog()
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(onClose).toHaveBeenCalled()
+  })
+})
+
+describe('ExpenseDialog amount stepping', () => {
+  it.each([
+    { mode: 'new', expense: undefined },
+    { mode: 'edit', expense: makeExpense({ amount_minor: 22220 }) },
+  ])('steps by hundredths and saves the result for $mode expenses', async ({ expense }) => {
+    svc.createExpense.mockResolvedValue('new')
+    svc.updateExpense.mockResolvedValue('exp-1')
+    renderDialog({ expense })
+    if (!expense) await fillBasics('Dinner', '22.22')
+    const amount = screen.getByLabelText('Amount') as HTMLInputElement
+
+    amount.stepUp()
+    fireEvent.input(amount)
+    expect(amount.value).toBe('22.23')
+    amount.stepDown()
+    fireEvent.input(amount)
+    expect(amount.value).toBe('22.22')
+    amount.stepUp()
+    fireEvent.input(amount)
+    await userEvent.click(screen.getByRole('button', { name: expense ? 'Save changes' : 'Save expense' }))
+
+    if (expense) {
+      await waitFor(() => expect(svc.updateExpense).toHaveBeenCalled())
+      expect(svc.updateExpense.mock.calls[0][1].amount_minor).toBe(22230)
+    } else {
+      await waitFor(() => expect(svc.createExpense).toHaveBeenCalled())
+      expect(svc.createExpense.mock.calls[0][0].amount_minor).toBe(22230)
+    }
   })
 })
 
@@ -335,6 +383,24 @@ describe('ExpenseDialog (edit)', () => {
         { user_id: OTHER, amount_minor: 25000 },
       ],
     })
+  })
+
+  it.each([
+    { amountMinor: 1004, displayed: '1.00' },
+    { amountMinor: 1005, displayed: '1.01' },
+  ])('rounds stored thousandths for display without floating-point errors', ({ amountMinor, displayed }) => {
+    renderDialog({ expense: makeExpense({ amount_minor: amountMinor }) })
+    expect(screen.getByLabelText('Amount')).toHaveProperty('value', displayed)
+  })
+
+  it('preserves an unchanged positive amount that displays as zero', async () => {
+    svc.updateExpense.mockResolvedValue('exp-1')
+    renderDialog({ expense: makeExpense({ amount_minor: 1 }) })
+    expect(screen.getByLabelText('Amount')).toHaveProperty('value', '0.00')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(svc.updateExpense).toHaveBeenCalled())
+    expect(svc.updateExpense.mock.calls[0][1].amount_minor).toBe(1)
   })
 
   it('stores changed edit amounts at three-decimal precision', async () => {

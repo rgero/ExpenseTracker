@@ -39,6 +39,7 @@ function evenlySplitPercentages(userIds: string[]) {
 }
 
 const threeDecimalFactor = 1000
+const amountPrecisionErrorMessage = 'This amount supports 2 decimal places.'
 
 function amountSharesForUsers(userIds: string[], totalAmount: number) {
   if (userIds.length === 0) return {}
@@ -61,9 +62,10 @@ export function ExpenseDialog({open, householdId, members, defaultCurrency, expe
   const [name, setName] = useState(expense?.name ?? '')
   const [description, setDescription] = useState(expense?.description ?? '')
   const [amountEdited, setAmountEdited] = useState(false)
+  const [amountPrecisionError, setAmountPrecisionError] = useState(false)
   const [amount, setAmount] = useState(() => {
     if (!expense) return ''
-    return (expense.amount_minor / threeDecimalFactor).toFixed(2)
+    return (Math.round(expense.amount_minor / 10) / 100).toFixed(2)
   })
   const [currency, setCurrency] = useState(expense?.currency ?? defaultCurrency)
   const [expenseDate, setExpenseDate] = useState(
@@ -186,9 +188,9 @@ export function ExpenseDialog({open, householdId, members, defaultCurrency, expe
       setFormError('This amount is too large to store safely.')
       return
     }
-    if ((!expense || amountEdited)
-      && Math.abs(amountValue * threeDecimalFactor - amountMinor) > 0.000001) {
-      setFormError('This amount supports 3 decimal places.')
+    if (amountPrecisionError || ((!expense || amountEdited)
+      && Math.abs(amountValue * 100 - Math.round(amountValue * 100)) > 0.000001)) {
+      setFormError(amountPrecisionErrorMessage)
       return
     }
 
@@ -266,12 +268,20 @@ export function ExpenseDialog({open, householdId, members, defaultCurrency, expe
           type="number"
           value={amount}
           onChange={(event) => {
-            setAmount(event.target.value)
+            const value = event.target.value
+            if (!/^\d*(?:\.\d{0,2})?$/.test(value)) {
+              setAmountPrecisionError(true)
+              setFormError(amountPrecisionErrorMessage)
+              return
+            }
+            setAmountPrecisionError(false)
+            setFormError((current) => current === amountPrecisionErrorMessage ? '' : current)
+            setAmount(value)
             setAmountEdited(true)
           }}
           required
-          min={expense ? 0 : 0.001}
-          step={expense ? 0.01 : 0.001}
+          min={0}
+          step={0.01}
         />
         <TextField
           label="Currency"
